@@ -20,16 +20,17 @@ function convert(text) {
     const t = String(text).trim().toLowerCase();
 
     // 0x / 0b / 0o literal → decimal
-    let m = t.match(/^0([xbo])([0-9a-f]+)$/);
+    let m = t.match(/^0(?:x([0-9a-f]+)|b([01]+)|o([0-7]+))$/);
     if (m) {
-        const v = parseInt(m[2], { x: 16, b: 2, o: 8 }[m[1]]);
-        return isNaN(v) ? null : { value: String(v), label: text.trim() + " → dec" };
+        const v = m[1] ? parseInt(m[1], 16) : m[2] ? parseInt(m[2], 2) : parseInt(m[3], 8);
+        return Number.isSafeInteger(v) ? { value: String(v), label: text.trim() + " → dec" } : null;
     }
 
     // integer → hex / bin / oct
     m = t.match(/^(\d+)\s*(?:to|in)\s+(hex|bin|oct)$/);
     if (m) {
         const n = parseInt(m[1], 10);
+        if (!Number.isSafeInteger(n)) return null;
         const p = { hex: ["0x", 16], bin: ["0b", 2], oct: ["0o", 8] }[m[2]];
         return { value: p[0] + n.toString(p[1]), label: m[1] + " → " + m[2] };
     }

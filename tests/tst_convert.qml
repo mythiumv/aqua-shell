@@ -16,5 +16,7 @@ TestCase {
     function test_notConversion() { compare(Convert.convert("todo"), null); compare(Convert.convert("firefox in"), null) }
     function test_plainNumber() { compare(Convert.convert("42"), null) }
     function test_label() { compare(Convert.convert("5 km to mi").label, "5 km → mi") }
+    function test_badDigits() { compare(Convert.convert("0b12"), null); compare(Convert.convert("0o78"), null); compare(Convert.convert("0b1f"), null) }
+    function test_unsafeInt() { compare(Convert.convert("0xffffffffffffffff"), null); compare(Convert.convert("99999999999999999999 to hex"), null) }
     function test_caseAndNoSpace() { compare(Convert.convert("5KM TO MI").value, "3.10686"); compare(Convert.convert("10kg in lb").value, "22.0462") }
 }

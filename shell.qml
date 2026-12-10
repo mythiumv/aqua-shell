@@ -59,7 +59,7 @@ ShellRoot {
         function notifications(): void { Ui.toggleNC() }
         function launcher(): void { Ui.toggleLauncher() }
         function clipboard(): void { Ui.openClipboard() }
-        function search(query: string): void { Ui.launcherQuery = query; Ui.closeAll(); Ui.launcherOpen = true }
+        function search(query: string): void { Ui.closeAll(); Ui.launcherQuery = query; Ui.launcherOpen = true }
         function menu(): void { Ui.toggleMenu() }
         function island(): void { Ui.islandExpanded = !Ui.islandExpanded }
         function lyrics(): string { return Lyrics.debug() }

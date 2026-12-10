@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import qs.config
+import "search.js" as Search
 
 // App search + launching
 Singleton {
@@ -54,7 +55,7 @@ Singleton {
         if (!q) return [];
         return Hyprland.toplevels.values
             .map(t => ({ address: t.address, title: t.title, appId: t.wayland?.appId ?? t.lastIpcObject?.class ?? "" }))
-            .filter(w => w.title.toLowerCase().includes(q) || w.appId.toLowerCase().includes(q))
+            .filter(w => Search.windowMatches(w, q))
             .slice(0, 5);
     }
 

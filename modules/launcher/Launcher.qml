@@ -9,6 +9,7 @@ import qs.config
 import qs.services
 import qs.widgets
 import "../../services/convert.js" as Convert
+import "../../services/search.js" as Search
 
 // Spotlight: centred search bar that grows into results
 PanelWindow {
@@ -61,7 +62,7 @@ PanelWindow {
         r.push({ kind: "web", title: "Search the web for “" + input.text.trim() + "”", sub: "DuckDuckGo" });
         return r;
     }
-    onRowsChanged: sel = 0
+    onRowsChanged: sel = Search.clampSel(sel, rows.length)
 
     onOpenChanged: {
         if (open) {
@@ -151,6 +152,7 @@ PanelWindow {
                         font: input.font
                     }
 
+                    onTextChanged: win.sel = 0
                     Keys.onPressed: e => Sfx.type(e)
                 Keys.onEscapePressed: Ui.launcherOpen = false
                     Keys.onReturnPressed: win.activate(win.sel)
