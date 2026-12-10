@@ -8,6 +8,7 @@ import Quickshell.Widgets
 import qs.config
 import qs.services
 import qs.widgets
+import "../../services/convert.js" as Convert
 
 // Spotlight: centred search bar that grows into results
 PanelWindow {
@@ -29,11 +30,13 @@ PanelWindow {
 
     // rows: calculator result, apps, web search
     readonly property var calc: Apps.calc(input.text)
+    readonly property var conv: Convert.convert(input.text)
     readonly property var apps: Apps.search(input.text)
     readonly property var rows: {
         if (!input.text.trim()) return [];
         const r = [];
         if (calc !== null) r.push({ kind: "calc", title: String(calc), sub: input.text.trim() + " =" });
+        if (conv !== null) r.push({ kind: "calc", title: conv.value, sub: conv.label });
         for (const e of apps) r.push({ kind: "app", entry: e, title: e.name, sub: e.genericName || e.comment || "" });
         r.push({ kind: "web", title: "Search the web for “" + input.text.trim() + "”", sub: "DuckDuckGo" });
         return r;
