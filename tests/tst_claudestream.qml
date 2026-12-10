@@ -1,0 +1,47 @@
+import QtQuick
+import QtTest
+import "../services/claudestream.js" as C
+
+// Run: QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_claudestream.qml
+TestCase {
+    name: "ClaudeStream"
+
+    // recorded with Claude Code 2.1.341: AskUserQuestion + Write permission, then a second turn
+    function events() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("fixtures/claude-stream.jsonl"), false);
+        xhr.send();
+        return xhr.responseText.split("\n").filter(l => l).map(l => JSON.parse(l));
+    }
+    function replay(n) { return events().slice(0, n).reduce(C.reduce, C.initial()) }
+    function replayAll() { return events().reduce(C.reduce, C.initial()) }
+    function replayUntil(type) { const ev = events(); return replay(ev.findIndex(e => e.type === type) + 1) }
+    function replayUntilFirstDeltaCount(k) {
+        const ev = events();
+        let seen = 0;
+        return replay(ev.findIndex(e => e.type === "stream_event" && e.event.type === "content_block_delta" && ++seen === k) + 1);
+    }
+    function allBlocks(s) { return s.messages.reduce((a, m) => a.concat(m.blocks), []) }
+
+    function test_init() { const s = replay(1); compare(s.sessionId, "e74e5fc4-d716-444c-809e-d8f4f4cda009"); verify(s.model !== "") }
+    function test_pendingAsk() { const s = replayUntil("control_request"); compare(s.pending.length, 1); compare(s.pending[0].toolName, "AskUserQuestion") }
+    function test_finalText() { const s = replayAll(); const a = s.messages.filter(m => m.role === "assistant"); verify(a.some(m => m.blocks.some(b => b.kind === "text" && b.text.startsWith("You picked mango")))) }
+    function test_toolResult() { const s = replayAll(); const w = allBlocks(s).find(b => b.name === "Write"); verify(w.result.startsWith("File created successfully")) }
+    function test_partialStreams() { const s = replayUntilFirstDeltaCount(10); const last = s.messages[s.messages.length - 1]; compare(last.role, "assistant"); verify(last.blocks.length > 0) }
+    function test_noDuplicateAssistant() { const s = replayAll(); const ids = s.messages.map(m => m.id); compare(new Set(ids).size, ids.length) }
+    function test_noDuplicateBlocks() { const w = allBlocks(replayAll()).filter(b => b.name === "Write"); compare(w.length, 1) }
+    function test_resultClearsBusy() { compare(replayAll().busy, false) }
+    function test_interruptNotError() { const s = C.reduce(C.addUser(C.initial(), "x"), { type: "result", subtype: "error_during_execution" }); compare(s.busy, false); compare(s.error, "") }
+    function test_realErrorShown() { const s = C.reduce(C.addUser(C.initial(), "x"), { type: "result", subtype: "error_max_turns" }); compare(s.busy, false); verify(s.error !== "") }
+    function test_badLine() { compare(C.parseLine("{oops"), null) }
+    function test_unknownEvent() { const s0 = C.initial(); compare(C.reduce(s0, { type: "rate_limit_event" }), s0) }
+    function test_answered() { const s0 = replayUntil("control_request"); compare(C.answered(s0, s0.pending[0].requestId).pending.length, 0) }
+    function test_addUser() { const s = C.addUser(C.initial(), "hi"); compare(s.busy, true); compare(s.messages[0].role, "user"); compare(s.messages[0].blocks[0].text, "hi") }
+    function test_userLine() { compare(JSON.parse(C.userLine("hi")), { type: "user", message: { role: "user", content: "hi" } }) }
+    function test_allowLine() { compare(JSON.parse(C.allowLine("r1", { a: 1 }, null)).response.response, { behavior: "allow", updatedInput: { a: 1 } }) }
+    function test_allowAlways() { compare(JSON.parse(C.allowLine("r1", {}, { type: "setMode" })).response.response.updatedPermissions, [{ type: "setMode" }]) }
+    function test_denyLine() { const r = JSON.parse(C.denyLine("r1", "no")).response; compare(r.request_id, "r1"); compare(r.response, { behavior: "deny", message: "no" }) }
+    function test_controlLine() { compare(JSON.parse(C.controlLine("q1", "set_model", { model: "haiku" })), { type: "control_request", request_id: "q1", request: { subtype: "set_model", model: "haiku" } }) }
+    function test_safeMarkdown() { compare(C.safeMarkdown("a <img src=\"http://x\"> ![pic](http://y/z.png) **b**"), "a  pic **b**") }
+    function test_summary() { compare(C.toolSummary("Bash", { command: "ls -la" }), "ls -la"); compare(C.toolSummary("Write", { file_path: "/a/b/fav.txt" }), "fav.txt"); compare(C.toolSummary("Mystery", {}), "Mystery") }
+}
