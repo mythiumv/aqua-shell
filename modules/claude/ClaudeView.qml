@@ -16,6 +16,10 @@ Item {
         else fn();
     }
 
+    // back to typing once a card is answered
+    readonly property int pendingCount: Claude.state.pending.length
+    onPendingCountChanged: if (pendingCount === 0) composer.focusInput()
+
     // the text box takes the keyboard whenever the Claude UI is shown
     onVisibleChanged: if (visible) composer.focusInput()
     Connections {
@@ -73,6 +77,7 @@ Item {
                 spacing: 8
 
                 MessageList {
+                    id: messages
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                 }
@@ -103,6 +108,19 @@ Item {
                 Composer {
                     id: composer
                     Layout.fillWidth: true
+                    onTabToCard: messages.focusCard()
+
+                    Chip {
+                        options: [{ value: "default", label: "Ask" }, { value: "acceptEdits", label: "Auto-edit" }, { value: "plan", label: "Plan" }, { value: "bypassPermissions", label: "Bypass" }]
+                        value: Claude.state.mode
+                        onPicked: v => { Claude.setMode(v); composer.focusInput(); }
+                    }
+                    Chip {
+                        options: [{ value: "", label: "Default model" }, { value: "claude-fable-5-2", label: "Fable" }, { value: "claude-opus-5-5", label: "Opus" }, { value: "claude-sonnet-5-5", label: "Sonnet" }, { value: "claude-haiku-5-5", label: "Haiku" }]
+                        value: Config.o.claudeModel
+                        onPicked: v => { Claude.setModel(v); composer.focusInput(); }
+                    }
+                    Item { Layout.fillWidth: true }
                 }
             }
         }

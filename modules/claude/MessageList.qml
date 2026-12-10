@@ -19,7 +19,25 @@ ListView {
     onContentHeightChanged: if (follow) Qt.callLater(positionViewAtEnd)
     onCountChanged: if (follow) Qt.callLater(positionViewAtEnd)
 
-    footer: Item { width: list.width; height: 10 }
+    function focusCard() { footerItem?.focusCard() }
+
+    // the oldest open request (permission, question, plan) waits at the end of the chat
+    footer: Item {
+        width: list.width
+        height: card.item ? card.item.implicitHeight + 20 : 10
+        function focusCard() { card.item?.focusFirst() }
+        Loader {
+            id: card
+            y: 10
+            width: parent.width
+            readonly property var req: Claude.state.pending[0] ?? null
+            onReqChanged: {
+                if (!req) { source = ""; return; }
+                list.follow = true;
+                setSource(req.toolName === "AskUserQuestion" ? "QuestionCard.qml" : req.toolName === "ExitPlanMode" ? "PlanCard.qml" : "PermissionCard.qml", { req: req });
+            }
+        }
+    }
 
     delegate: Item {
         id: msg

@@ -103,6 +103,7 @@ Singleton {
 
     function setModel(model) {
         Config.o.claudeModel = model;
+        if (model) state = Object.assign({}, state, { model: model });
         if (proc.running) _put(C.controlLine(_uuid(), "set_model", { model: model || "default" }));
     }
 
@@ -122,6 +123,7 @@ Singleton {
     function _feed(line) {
         const ev = C.parseLine(line);
         if (!ev) return;
+        if (ev.type === "control_response" && ev.response?.subtype === "error") console.warn("claude: control request failed:", ev.response.error);
         const before = state;
         state = C.reduce(state, ev);
         if (before.busy && !state.busy) refreshSessions();   // new sessions get their title after a turn

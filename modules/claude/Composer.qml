@@ -12,6 +12,8 @@ Rectangle {
     radius: Theme.radiusModule
     color: Theme.module
 
+    signal tabToCard()
+    function focusTools() { tools.children[0]?.focusChip() }
     function focusInput() { input.forceActiveFocus() }
 
     // typing breaks the text binding, so follow outside changes (New chat, sent) explicitly
@@ -62,6 +64,7 @@ Rectangle {
                     Keys.onReturnPressed: e => { if (e.modifiers & Qt.ShiftModifier) e.accepted = false; else root.submit(); }
                     Keys.onEnterPressed: root.submit()
                     Keys.onEscapePressed: Ui.claudeOpen = false
+                    Keys.onTabPressed: Claude.state.pending.length ? root.tabToCard() : root.focusTools()
                     Text { visible: !input.text; text: "Ask Claude…"; color: Theme.textFaint; font: input.font }
                 }
             }
