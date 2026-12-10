@@ -58,5 +58,14 @@ TestCase {
     function test_renderEscapedBacktick() { verify(rendered("\\`<img src=x>`").includes("<img src=x>")) }
     function test_renderUnclosedFence() { compare(rendered("```\n<b>x</b>"), "<b>x</b>") }
     function test_renderPlainEscapes() { compare(rendered("a \\* b"), "a * b") }
+    // Qt fetches Markdown images (verified with a local listener; raw HTML <img> in Markdown is not
+    // fetched). An image renders as U+FFFC, so none of these may contain it.
+    function hasImage(t) { return rendered(t).includes("\uFFFC") }
+    function test_imageDetectorWorks() { md.text = "![a](u.png)"; verify(md.getText(0, md.length).includes("\uFFFC")) }
+    function test_noImageListFence() { verify(!hasImage("- x\n  ```\nfoo\n![a](http://127.0.0.1:9/i.png)")) }
+    function test_noImageTableCell() { verify(!hasImage("| a | b |\n|---|---|\n| `x | ![a](http://127.0.0.1:9/i.png) y` |")) }
+    function test_noImageFakeFence() { verify(!hasImage("``` a`b\n![a](http://127.0.0.1:9/i.png)")) }
+    function test_noImageAcrossParagraphs() { verify(!hasImage("`a\n\n![a](http://127.0.0.1:9/i.png)\n\nb`")) }
+    function test_noImageReference() { verify(!hasImage("![a][r]\n\n[r]: http://127.0.0.1:9/i.png")) }
     function test_summary() { compare(C.toolSummary("Bash", { command: "ls -la" }), "ls -la"); compare(C.toolSummary("Write", { file_path: "/a/b/fav.txt" }), "/a/b/fav.txt"); compare(C.toolSummary("Mystery", {}), "Mystery") }
 }

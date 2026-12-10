@@ -148,7 +148,8 @@ function controlLine(requestId, subtype, fields) {
     return JSON.stringify({ type: "control_request", request_id: requestId, request: Object.assign({ subtype: subtype }, fields) });
 }
 
-// Markdown only, nothing fetched: outside code, every "<" gets an unescaped-backslash in front (so no HTML
+// Markdown only, nothing fetched (verified: Qt fetches Markdown images, not raw HTML <img> in Markdown).
+// Outside code, every "<" gets an unescaped-backslash in front (so no HTML
 // tag forms, even after an input backslash) and every "![" loses its image meaning. Code spans and fenced
 // blocks stay verbatim: Markdown parses neither HTML nor images there, and escapes would show literally.
 function safeProse(p) {
@@ -203,7 +204,9 @@ function safeMarkdown(text) {
         prose.push(line);
     }
     flush();
-    return out.join("\n");
+    // Images are the only thing Qt fetches, and every Markdown image needs a literal "![". Escaping it
+    // everywhere (code too) holds whatever our code/prose split gets wrong; cost: a rare "!\[" in code.
+    return out.join("\n").replace(/!\[/g, "!\\[");
 }
 
 function toolSummary(name, input) {
