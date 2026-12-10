@@ -79,7 +79,15 @@ PanelWindow {
                 easing.overshoot: Theme.overshoot
             }
         }
-        Behavior on opacity { NumberAnimation { duration: win.open ? 180 : Theme.durExit } }
+        // Hyprland only blurs pixels above ignore_alpha (0.3), so a long fade makes the frost pop
+        // in/out halfway through. Reach full opacity almost at once on open; on close stay solid
+        // while shrinking and drop only at the very end.
+        Behavior on opacity {
+            NumberAnimation {
+                duration: win.open ? 60 : Theme.durExit
+                easing.type: win.open ? Easing.Linear : Easing.InQuint
+            }
+        }
         onOpacityChanged: if (opacity === 0 && !win.open) win.visible = false
     }
 }
