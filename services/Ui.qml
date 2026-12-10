@@ -17,6 +17,8 @@ Singleton {
     property string launcherQuery: ""
     property bool settingsOpen: false
     property string settingsPage: "appearance"
+    property bool claudeOpen: false     // Claude panel/window shown (not part of closeAll: it stays while you work)
+    property bool claudePopped: false   // shown as a real window instead of the floating panel
     property string confirm: ""   // "", "restart", "shutdown", "logout"
 
     function closeAll() { ccOpen = false; ncOpen = false; launcherOpen = false; menuOpen = false }
@@ -25,6 +27,7 @@ Singleton {
     function toggleLauncher() { const o = !launcherOpen; closeAll(); launcherOpen = o }
     // Spotlight in clipboard mode; Launcher picks up launcherQuery even when already open
     function openClipboard() { if (!launcherOpen) { closeAll(); launcherOpen = true; } launcherQuery = "clip "; }
+    function toggleClaude() { claudeOpen = !claudeOpen }
     function toggleMenu() { const o = !menuOpen; closeAll(); menuOpen = o }
     function openSettings(page) { closeAll(); if (page) settingsPage = page; settingsOpen = true }
     function lock() { closeAll(); confirm = ""; locked = true }

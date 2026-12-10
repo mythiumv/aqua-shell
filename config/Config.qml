@@ -70,6 +70,7 @@ Singleton {
             property bool dnd: false
             property int bannerSeconds: 5
             property var mutedApps: []
+            property string claudeModel: ""   // "" = Claude Code's default
 
             // ── Lock screen ──
             property int idleLockMinutes: 15
