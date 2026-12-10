@@ -48,6 +48,10 @@ PanelWindow {
         const r = [];
         if (calc !== null) r.push({ kind: "calc", title: String(calc), sub: input.text.trim() + " =" });
         if (conv !== null) r.push({ kind: "calc", title: conv.value, sub: conv.label });
+        for (const w of Apps.windows(input.text)) {
+            const de = DesktopEntries.heuristicLookup(w.appId);
+            r.push({ kind: "window", address: w.address, img: Quickshell.iconPath(de?.icon ?? w.appId, "application-x-executable"), hint: "↵ switch", title: w.title, sub: de?.name ?? w.appId });
+        }
         for (const e of apps) r.push({ kind: "app", entry: e, title: e.name, sub: e.genericName || e.comment || "" });
         r.push({ kind: "web", title: "Search the web for “" + input.text.trim() + "”", sub: "DuckDuckGo" });
         return r;
@@ -76,7 +80,8 @@ PanelWindow {
         const r = rows[i];
         if (!r || r.kind === "info") return;
         if (r.kind === "clip") { Ui.launcherOpen = false; Clip.paste(r.line); return; }
-        if (r.kind === "app") Apps.launch(r.entry);
+        if (r.kind === "window") Apps.focusWindow(r.address);
+        else if (r.kind === "app") Apps.launch(r.entry);
         else if (r.kind === "calc") Quickshell.clipboardText = r.title;
         else Qt.openUrlExternally(Config.webSearch + encodeURIComponent(input.text.trim()));
         Ui.launcherOpen = false;
@@ -198,13 +203,13 @@ PanelWindow {
                             IconImage {
                                 anchors.fill: parent
                                 implicitSize: 30
-                                visible: row.modelData.kind === "app"
-                                source: row.modelData.kind === "app" ? Quickshell.iconPath(row.modelData.entry.icon, "application-x-executable") : ""
+                                visible: source != ""
+                                source: row.modelData.kind === "app" ? Quickshell.iconPath(row.modelData.entry.icon, "application-x-executable") : (row.modelData.img ?? "")
                                 asynchronous: true
                             }
                             Rectangle {
                                 anchors.fill: parent
-                                visible: row.modelData.kind !== "app"
+                                visible: row.modelData.kind !== "app" && !row.modelData.img
                                 radius: 8
                                 color: row.modelData.kind === "calc" ? Theme.orange : Theme.accent
                                 border.width: row.selected ? 1 : 0
@@ -224,6 +229,7 @@ PanelWindow {
                             Label {
                                 Layout.fillWidth: true
                                 text: row.modelData.title
+                                textFormat: Text.PlainText   // clipboard previews and window titles are untrusted
                                 maximumLineCount: 1
                                 elide: Text.ElideRight
                                 font.pixelSize: row.modelData.kind === "calc" ? 17 : 14
@@ -233,6 +239,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 visible: text !== ""
                                 text: row.modelData.sub
+                                textFormat: Text.PlainText
                                 font.pixelSize: 12
                                 color: row.selected ? Qt.rgba(1, 1, 1, 0.8) : Theme.textDim
                             }
