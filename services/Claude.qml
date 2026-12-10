@@ -19,9 +19,28 @@ Singleton {
     property bool unseen: false   // a turn finished while the panel was collapsed
     readonly property bool attention: state.pending.length > 0 || unseen
 
+    // the chat as ListModel rows {mid, json}, edited in place so the view keeps its scroll and cards
+    readonly property alias rows: rowModel
+    ListModel { id: rowModel }
+    onStateChanged: {
+        const cur = [];
+        for (let k = 0; k < rowModel.count; k++) cur.push({ mid: rowModel.get(k).mid, json: rowModel.get(k).json });
+        for (const o of C.listOps(cur, state.messages)) {
+            if (o.op === "reset") {
+                rowModel.clear();
+                for (const m of state.messages) rowModel.append({ mid: m.id, json: JSON.stringify(m) });
+                return;
+            }
+            if (o.op === "append") rowModel.append(o.row);
+            else rowModel.set(o.index, o.row);
+        }
+    }
+
     property string _startMode: "default"
-    property bool _quiet: false   // we ended the process on purpose: no error row
+    property bool _quiet: false      // we ended the process on purpose: no error row
     property bool _started: false
+    property bool _draining: false   // old process still shutting down: ignore its output
+    property bool _launching: false  // start requested, onStarted not seen yet
     property var _queue: []
 
     function _uuid() {
@@ -37,21 +56,31 @@ Singleton {
     }
 
     function _ensure() {
-        if (proc.running) return;
+        if (proc.running && !_draining) return;
         const cmd = ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
                      "--include-partial-messages", "--permission-prompt-tool", "stdio", "--permission-mode", _startMode];
         if (state.sessionId) cmd.push("--resume", state.sessionId);
         if (Config.o.claudeModel) cmd.push("--model", Config.o.claudeModel);
         proc.command = cmd;
         proc.workingDirectory = cwd;
-        _quiet = false;
+        _launching = true;
+        // if the old process is still exiting, Quickshell starts this one once it's gone
         proc.running = true;
     }
 
     function _end() {
+        _launching = false;
         if (!proc.running) return;
         _quiet = true;
+        _draining = true;
+        _started = false;
         proc.running = false;
+    }
+
+    function _fail(text) {
+        const m = { id: "e" + Date.now(), role: "error", blocks: [{ kind: "text", text: text, name: "", toolId: "", input: null, result: "", isError: true, final: true }] };
+        state = Object.assign({}, state, { messages: state.messages.concat([m]), busy: false, turns: 0, pending: [] });
+        _queue = [];
     }
 
     function send(text) {
@@ -83,6 +112,8 @@ Singleton {
     function allow(requestId, input, suggestion) {
         _put(C.allowLine(requestId, input, suggestion || null));
         state = C.answered(state, requestId);
+        // "Allow all edits this session" really switches the mode: show it on the picker
+        if (suggestion?.type === "setMode") { _startMode = suggestion.mode; state = Object.assign({}, state, { mode: suggestion.mode }); }
     }
 
     function deny(requestId, message) {
@@ -121,6 +152,7 @@ Singleton {
     }
 
     function _feed(line) {
+        if (_draining) return;   // leftovers from the chat we just left
         const ev = C.parseLine(line);
         if (!ev) return;
         if (ev.type === "control_response" && ev.response?.subtype === "error") console.warn("claude: control request failed:", ev.response.error);
@@ -148,20 +180,27 @@ Singleton {
         stderr: SplitParser { onRead: data => console.warn("claude:", data) }
         onStarted: {
             root._started = true;
+            root._draining = false;
+            root._launching = false;
+            root._quiet = false;
             const q = root._queue;
             root._queue = [];
             for (const l of q) proc.write(l + "\n");
         }
         onExited: (code, status) => {
             root._started = false;
+            if (root._launching) return;   // a new chat's process starts right after this one
+            if (root._quiet) { root._quiet = false; root._draining = false; return; }   // newChat/resume already reset state
             root._queue = [];
-            if (!root._quiet && (root.state.busy || root.state.pending.length)) {
-                const m = { id: "e" + Date.now(), role: "error", blocks: [{ kind: "text", text: "Claude stopped unexpectedly (exit " + code + ")", name: "", toolId: "", input: null, result: "", isError: true, final: true }] };
-                root.state = Object.assign({}, root.state, { messages: root.state.messages.concat([m]), busy: false, pending: [] });
-            } else if (root._quiet) {
-                root.state = Object.assign({}, root.state, { busy: false, pending: [] });
-            }
+            if (root.state.busy || root.state.pending.length) root._fail("Claude stopped unexpectedly (exit " + code + ")");
         }
+        // a start that fails (missing folder, missing binary) never emits exited
+        onRunningChanged: Qt.callLater(() => {
+            if (!proc.running && root._launching && !root._started) {
+                root._launching = false;
+                root._fail("Couldn't start claude in " + root.cwd);
+            }
+        })
     }
 
     // idle and collapsed for 10 minutes: free the process; the next send resumes the session

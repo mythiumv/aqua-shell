@@ -8,7 +8,7 @@
 // Pending = { requestId, toolName, input, description, suggestions, toolUseId }
 
 function initial() {
-    return { sessionId: "", model: "", mode: "default", busy: false, messages: [], pending: [], error: "" };
+    return { sessionId: "", model: "", mode: "default", busy: false, turns: 0, messages: [], pending: [], error: "" };
 }
 
 function parseLine(line) {
@@ -110,8 +110,11 @@ function reduce(state, ev) {
     }
 
     if (ev.type === "result") {
-        const failed = ev.subtype && ev.subtype !== "success" && ev.subtype !== "error_during_execution";
-        return Object.assign({}, state, { busy: false, _cur: "", error: failed ? (ev.result || ev.subtype) : "" });
+        // one result per user turn; a queued message keeps us busy. An interrupt drops the queue.
+        const interrupted = ev.subtype === "error_during_execution";
+        const turns = interrupted ? 0 : Math.max(0, (state.turns || 0) - 1);
+        const failed = ev.is_error || (ev.subtype && ev.subtype !== "success" && !interrupted);
+        return Object.assign({}, state, { busy: turns > 0, turns: turns, _cur: "", error: failed ? (ev.result || ev.subtype) : "" });
     }
 
     return state;
@@ -119,7 +122,7 @@ function reduce(state, ev) {
 
 function addUser(state, text) {
     const msg = { id: "u" + state.messages.length + "-" + Date.now(), role: "user", blocks: [block("text", { text: text, final: true })] };
-    return Object.assign({}, state, { messages: state.messages.concat([msg]), busy: true, error: "" });
+    return Object.assign({}, state, { messages: state.messages.concat([msg]), busy: true, turns: (state.turns || 0) + 1, error: "" });
 }
 
 function answered(state, requestId) {
@@ -169,10 +172,14 @@ function safeProse(p) {
             let m = 0;
             while (p[i + m] === "`") m++;
             const ticks = "`".repeat(m);
+            // a code span never crosses a blank line (paragraph end)
+            const blank = p.slice(i).search(/\n[ \t]*\n/);
+            const limit = blank < 0 ? p.length : i + blank;
             let j = i + m;
             for (;;) {
                 j = p.indexOf(ticks, j);
-                if (j < 0 || (p[j - 1] !== "`" && p[j + m] !== "`")) break;
+                if (j < 0 || j >= limit) { j = -1; break; }
+                if (p[j - 1] !== "`" && p[j + m] !== "`") break;
                 while (p[j] === "`") j++;
             }
             if (j < 0) { out += ticks; i += m; }
@@ -218,4 +225,41 @@ function toolSummary(name, input) {
     if (name === "WebFetch" && i.url) return i.url;
     if (name === "WebSearch" && i.query) return i.query;
     return name;
+}
+
+// What "Always allow" would really do, in words (a setMode suggestion switches the whole session)
+function suggestionLabel(sug) {
+    if (!sug) return "Always allow";
+    if (sug.type === "setMode") return sug.mode === "acceptEdits" ? "Allow all edits this session" : "Switch to " + sug.mode + " mode";
+    if (sug.type === "addRules" && Array.isArray(sug.rules) && sug.rules.length) {
+        const where = { projectSettings: " in this project", localSettings: " in this project (local)", userSettings: " everywhere", session: " this session" }[sug.destination] || "";
+        return "Always allow " + sug.rules.map(r => r.toolName + (r.ruleContent ? "(" + r.ruleContent + ")" : "")).join(", ") + where;
+    }
+    return "Always allow";
+}
+
+// What a permission request will actually do, capped at 30 lines (plain text)
+function inputPreview(name, input) {
+    const i = input || {};
+    let t;
+    if (name === "Edit" && "old_string" in i)
+        t = String(i.old_string).split("\n").map(l => "- " + l).concat(String(i.new_string).split("\n").map(l => "+ " + l)).join("\n");
+    else if (name === "Write" && "content" in i) t = String(i.content);
+    else if (name === "Bash" && i.command) t = i.command;
+    else t = JSON.stringify(i, null, 2);
+    const lines = t.split("\n");
+    return lines.length > 30 ? lines.slice(0, 30).join("\n") + "\n… " + (lines.length - 30) + " more lines" : t;
+}
+
+// ListModel edits that turn rows [{mid, json}] into msgs, keeping unchanged rows (and their scroll
+// position and expanded cards) intact. Anything but appends/in-place changes resets.
+function listOps(rows, msgs) {
+    if (msgs.length < rows.length || rows.some((r, k) => r.mid !== msgs[k].id)) return [{ op: "reset" }];
+    const ops = [];
+    for (let k = 0; k < msgs.length; k++) {
+        const row = { mid: msgs[k].id, json: JSON.stringify(msgs[k]) };
+        if (k >= rows.length) ops.push({ op: "append", index: k, row: row });
+        else if (rows[k].json !== row.json) ops.push({ op: "set", index: k, row: row });
+    }
+    return ops;
 }

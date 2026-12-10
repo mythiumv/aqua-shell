@@ -13,7 +13,7 @@ ListView {
 
     clip: true
     spacing: 10
-    model: Claude.state.messages
+    model: Claude.rows   // ListModel edited in place: scroll position and expanded cards survive updates
     boundsBehavior: Flickable.StopAtBounds
     onMovementEnded: follow = atYEnd
     onContentHeightChanged: if (follow) Qt.callLater(positionViewAtEnd)
@@ -41,7 +41,8 @@ ListView {
 
     delegate: Item {
         id: msg
-        required property var modelData
+        required property string json
+        readonly property var modelData: JSON.parse(json)
         width: ListView.view.width
         height: body.implicitHeight
 
@@ -84,11 +85,13 @@ ListView {
             }
 
             // assistant blocks
+            // count model: streaming into a block updates it in place instead of rebuilding the row
             Repeater {
-                model: msg.modelData.role === "assistant" ? msg.modelData.blocks : []
+                model: msg.modelData.role === "assistant" ? msg.modelData.blocks.length : 0
                 delegate: Loader {
                     id: blk
-                    required property var modelData
+                    required property int index
+                    readonly property var modelData: msg.modelData.blocks[index]
                     Layout.fillWidth: true
                     sourceComponent: modelData.kind === "text" ? textBlock : modelData.kind === "tool" ? toolBlock : thinkingBlock
                 }
@@ -152,7 +155,7 @@ ListView {
                 RowLayout {
                     spacing: 8
                     Icon { icon: b.isError ? "error" : b.result ? "check_circle" : "pending"; size: 16; color: b.isError ? Theme.red : Theme.textDim }
-                    Label { text: b.name; font.weight: Font.DemiBold }
+                    Label { text: b.name; font.weight: Font.DemiBold; textFormat: Text.PlainText }
                     Label { Layout.fillWidth: true; text: C.toolSummary(b.name, b.input); color: Theme.textDim; textFormat: Text.PlainText }
                 }
                 Label {

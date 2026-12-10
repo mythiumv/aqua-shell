@@ -35,7 +35,7 @@ Rectangle {
             wrapMode: Text.Wrap
             color: Theme.textDim
         }
-        // the exact command / full path, never shortened
+        // the exact command / full path, never shortened, then what it will actually do
         Label {
             Layout.fillWidth: true
             text: C.toolSummary(root.req.toolName, root.req.input)
@@ -44,13 +44,34 @@ Rectangle {
             elide: Text.ElideNone
             font.family: "monospace"
             font.pixelSize: 12
+            font.weight: Font.DemiBold
+        }
+        Rectangle {
+            readonly property string preview: C.inputPreview(root.req.toolName, root.req.input)
+            visible: preview !== "" && preview !== C.toolSummary(root.req.toolName, root.req.input)
+            Layout.fillWidth: true
+            implicitHeight: previewText.implicitHeight + 12
+            radius: 8
+            color: Qt.rgba(0, 0, 0, 0.25)
+            Label {
+                id: previewText
+                x: 8; y: 6
+                width: parent.width - 16
+                text: parent.preview
+                textFormat: Text.PlainText
+                wrapMode: Text.WrapAnywhere
+                elide: Text.ElideNone
+                font.family: "monospace"
+                font.pixelSize: 12
+                color: Theme.textDim
+            }
         }
         RowLayout {
             spacing: 8
             CardButton { id: allowBtn; text: "Allow once"; tint: Theme.accent; onClicked: Claude.allow(root.req.requestId, root.req.input, null) }
             CardButton {
                 visible: root.req.suggestions.length > 0
-                text: "Always allow"
+                text: C.suggestionLabel(root.req.suggestions[0])
                 onClicked: Claude.allow(root.req.requestId, root.req.input, root.req.suggestions[0])
             }
             CardButton { text: "Deny"; tint: Theme.red; onClicked: Claude.deny(root.req.requestId, "The user denied this.") }

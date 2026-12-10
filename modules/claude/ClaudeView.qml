@@ -82,6 +82,17 @@ Item {
                     Layout.fillHeight: true
                 }
 
+                // a turn that ended in an error says why
+                Label {
+                    Layout.fillWidth: true
+                    visible: Claude.state.error !== ""
+                    text: Claude.state.error
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    elide: Text.ElideNone
+                    color: Theme.red
+                }
+
                 // "Stop the current task?" before leaving a running chat
                 Rectangle {
                     Layout.fillWidth: true

@@ -67,5 +67,31 @@ TestCase {
     function test_noImageFakeFence() { verify(!hasImage("``` a`b\n![a](http://127.0.0.1:9/i.png)")) }
     function test_noImageAcrossParagraphs() { verify(!hasImage("`a\n\n![a](http://127.0.0.1:9/i.png)\n\nb`")) }
     function test_noImageReference() { verify(!hasImage("![a][r]\n\n[r]: http://127.0.0.1:9/i.png")) }
+    // review fixes (Phase 6a final review)
+    function test_noHtmlAcrossBlankLine() { compare(rendered("`a\n\n<b>x</b>\n\n`"), "`a\u2029<b>x</b>\u2029`") }
+    function test_suggestionLabelSetMode() { compare(C.suggestionLabel({ type: "setMode", mode: "acceptEdits", destination: "session" }), "Allow all edits this session") }
+    function test_suggestionLabelRules() { compare(C.suggestionLabel({ type: "addRules", rules: [{ toolName: "Bash", ruleContent: "ls:*" }], behavior: "allow", destination: "projectSettings" }), "Always allow Bash(ls:*) in this project") }
+    function test_suggestionLabelUnknown() { compare(C.suggestionLabel({ type: "weird" }), "Always allow") }
+    function test_queuedTurnStaysBusy() { let s = C.addUser(C.addUser(C.initial(), "a"), "b"); s = C.reduce(s, { type: "result", subtype: "success" }); compare(s.busy, true); s = C.reduce(s, { type: "result", subtype: "success" }); compare(s.busy, false) }
+    function test_interruptClearsQueue() { let s = C.addUser(C.addUser(C.initial(), "a"), "b"); s = C.reduce(s, { type: "result", subtype: "error_during_execution" }); compare(s.busy, false) }
+    function test_isErrorShown() { const s = C.reduce(C.addUser(C.initial(), "x"), { type: "result", subtype: "success", is_error: true, result: "API Error: overloaded" }); compare(s.error, "API Error: overloaded") }
+    function test_previewEdit() { compare(C.inputPreview("Edit", { file_path: "/a", old_string: "x\ny", new_string: "z" }), "- x\n- y\n+ z") }
+    function test_previewWrite() { compare(C.inputPreview("Write", { file_path: "/a", content: "hi" }), "hi") }
+    function test_previewMcp() { compare(C.inputPreview("mcp__x__y", { a: 1 }), JSON.stringify({ a: 1 }, null, 2)) }
+    function test_previewCap() { const p = C.inputPreview("Write", { content: Array(40).fill("l").join("\n") }); compare(p.split("\n").length, 31); verify(p.endsWith("… 10 more lines")) }
+    function test_listOpsAppendAndSet() {
+        const m1 = { id: "a", role: "user", blocks: [] }, m2 = { id: "b", role: "assistant", blocks: [] };
+        const rows = [{ mid: "a", json: JSON.stringify(m1) }];
+        const ops = C.listOps(rows, [m1, Object.assign({}, m2)]);
+        compare(ops, [{ op: "append", index: 1, row: { mid: "b", json: JSON.stringify(m2) } }]);
+        const m1b = { id: "a", role: "user", blocks: [{ kind: "text" }] };
+        compare(C.listOps(rows, [m1b]), [{ op: "set", index: 0, row: { mid: "a", json: JSON.stringify(m1b) } }]);
+        compare(C.listOps(rows, [m1]), []);
+    }
+    function test_listOpsReset() {
+        const rows = [{ mid: "a", json: "{}" }, { mid: "b", json: "{}" }];
+        compare(C.listOps(rows, [{ id: "z", role: "user", blocks: [] }])[0].op, "reset");
+        compare(C.listOps(rows, [])[0].op, "reset");
+    }
     function test_summary() { compare(C.toolSummary("Bash", { command: "ls -la" }), "ls -la"); compare(C.toolSummary("Write", { file_path: "/a/b/fav.txt" }), "/a/b/fav.txt"); compare(C.toolSummary("Mystery", {}), "Mystery") }
 }
