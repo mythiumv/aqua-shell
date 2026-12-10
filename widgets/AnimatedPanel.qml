@@ -1,0 +1,85 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import qs.config
+
+// Layer-shell popup that springs open and snaps shut; closes on outside click / Esc
+PanelWindow {
+    id: win
+    property bool open: false
+    property var grabWith: []
+    property int origin: Item.TopRight
+    property real slideX: 0
+    signal dismissed()
+    default property alias content: body.data
+
+    // Size of the panel itself. The window adds room on the sides it grows toward,
+    // so springy overshoot isn't clipped; that room ignores input (see mask).
+    property real contentWidth: 0
+    property real contentHeight: 0
+    readonly property real room: Theme.wild ? 0.3 : 0.04
+    readonly property bool growsLeft: origin === Item.TopRight || origin === Item.Right || origin === Item.BottomRight
+    readonly property bool growsUp: origin === Item.BottomLeft || origin === Item.Bottom || origin === Item.BottomRight
+    readonly property int padX: Math.ceil(contentWidth * room)
+    readonly property int padY: Math.ceil(contentHeight * room)
+    implicitWidth: contentWidth + padX
+    implicitHeight: contentHeight + padY
+    mask: Region { item: body }
+
+    color: "transparent"
+    visible: false
+    exclusionMode: ExclusionMode.Normal
+    exclusiveZone: 0
+    WlrLayershell.namespace: "aqua-panel"
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    onOpenChanged: if (open) visible = true
+
+    HyprlandFocusGrab {
+        active: win.open && win.visible
+        windows: [win, ...win.grabWith]
+        onCleared: win.dismissed()
+    }
+
+    FxItem {
+        id: body
+        x: win.growsLeft ? win.width - width : 0
+        y: win.growsUp ? win.height - height : 0
+        width: win.contentWidth
+        height: win.contentHeight > 0 ? win.contentHeight : win.height
+        // motion blur follows the real velocity of the pop and slide
+        Velocity { id: vScale; value: body.scale }
+        Velocity { id: vSlide; value: slide.x }
+        motion: Qt.vector2d(vSlide.velocity, 0)
+        zoomRate: Qt.vector2d(vScale.velocity / Math.max(0.2, body.scale), vScale.velocity / Math.max(0.2, body.scale))
+        zoomCenter: Qt.point((win.origin % 3) / 2, Math.floor(win.origin / 3) / 2)
+        focus: true
+        Keys.onEscapePressed: win.dismissed()
+
+        transformOrigin: win.origin
+        scale: win.open ? 1 : Theme.popFrom
+        opacity: win.open ? 1 : 0
+        transform: Translate {
+            id: slide
+            x: win.open ? 0 : win.slideX
+            Behavior on x {
+                NumberAnimation {
+                    duration: win.open ? Theme.durSpring : Theme.durExit
+                    easing.type: win.open ? Easing.OutBack : Easing.InCubic
+                    easing.overshoot: 1.1
+                }
+            }
+        }
+        Behavior on scale {
+            NumberAnimation {
+                duration: win.open ? Theme.durSpring : Theme.durExit
+                easing.type: win.open ? Easing.OutBack : Easing.InCubic
+                easing.overshoot: Theme.overshoot
+            }
+        }
+        Behavior on opacity { NumberAnimation { duration: win.open ? 180 : Theme.durExit } }
+        onOpacityChanged: if (opacity === 0 && !win.open) win.visible = false
+    }
+}

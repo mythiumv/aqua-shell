@@ -1,0 +1,226 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Widgets
+import qs.config
+import qs.services
+import qs.widgets
+
+// Spotlight: centred search bar that grows into results
+PanelWindow {
+    id: win
+    anchors.top: true
+    margins.top: Math.round((screen?.height ?? 1080) * 0.2)
+    exclusionMode: ExclusionMode.Ignore
+    implicitWidth: 680
+    implicitHeight: 520
+    color: "transparent"
+    visible: false
+    WlrLayershell.namespace: "aqua-panel"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: Ui.launcherOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: Region { item: card }
+
+    readonly property bool open: Ui.launcherOpen
+    property int sel: 0
+
+    // rows: calculator result, apps, web search
+    readonly property var calc: Apps.calc(input.text)
+    readonly property var apps: Apps.search(input.text)
+    readonly property var rows: {
+        if (!input.text.trim()) return [];
+        const r = [];
+        if (calc !== null) r.push({ kind: "calc", title: String(calc), sub: input.text.trim() + " =" });
+        for (const e of apps) r.push({ kind: "app", entry: e, title: e.name, sub: e.genericName || e.comment || "" });
+        r.push({ kind: "web", title: "Search the web for “" + input.text.trim() + "”", sub: "DuckDuckGo" });
+        return r;
+    }
+    onRowsChanged: sel = 0
+
+    onOpenChanged: {
+        if (open) {
+            input.text = Ui.launcherQuery;
+            Ui.launcherQuery = "";
+            visible = true;
+            input.forceActiveFocus();
+        }
+    }
+
+    function activate(i) {
+        const r = rows[i];
+        if (!r) return;
+        if (r.kind === "app") Apps.launch(r.entry);
+        else if (r.kind === "calc") Quickshell.clipboardText = r.title;
+        else Qt.openUrlExternally(Config.webSearch + encodeURIComponent(input.text.trim()));
+        Ui.launcherOpen = false;
+    }
+
+    HyprlandFocusGrab {
+        active: win.open && win.visible
+        windows: [win]
+        onCleared: Ui.launcherOpen = false
+    }
+
+    FxItem {
+        anchors.fill: parent
+        Velocity { id: vScale; value: card.scale }
+        zoomRate: Qt.vector2d(vScale.velocity / Math.max(0.2, card.scale), vScale.velocity / Math.max(0.2, card.scale))
+        zoomCenter: Qt.point((card.x + card.width / 2) / Math.max(1, width), (card.y) / Math.max(1, height))
+        Glass {
+            id: card
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 640
+            height: 58 + (list.count > 0 ? list.contentHeight + 17 : 0)
+            radius: 22
+            clip: true
+            Behavior on height { Spring { duration: 420 } }
+
+            transformOrigin: Item.Top
+            scale: win.open ? 1 : 0.92
+            opacity: win.open ? 1 : 0
+            Behavior on scale { NumberAnimation { duration: win.open ? Theme.durSpring : Theme.durExit; easing.type: win.open ? Easing.OutBack : Easing.InCubic; easing.overshoot: Theme.overshoot } }
+            Behavior on opacity { NumberAnimation { duration: win.open ? 160 : Theme.durExit } }
+            onOpacityChanged: if (opacity === 0 && !win.open) win.visible = false
+
+            // search field
+            RowLayout {
+                id: field
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: 58
+                anchors.leftMargin: 18
+                anchors.rightMargin: 18
+                spacing: 12
+
+                Icon { icon: "search"; size: 24; color: Theme.textDim }
+                TextInput {
+                    id: input
+                    Layout.fillWidth: true
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 22
+                    selectionColor: Theme.accent
+                    selectedTextColor: "white"
+                    clip: true
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !input.text
+                        text: "Spotlight Search"
+                        color: Theme.textFaint
+                        font: input.font
+                    }
+
+                    Keys.onPressed: e => Sfx.type(e)
+                Keys.onEscapePressed: Ui.launcherOpen = false
+                    Keys.onReturnPressed: win.activate(win.sel)
+                    Keys.onEnterPressed: win.activate(win.sel)
+                    Keys.onUpPressed: win.sel = Math.max(0, win.sel - 1)
+                    Keys.onDownPressed: win.sel = Math.min(win.rows.length - 1, win.sel + 1)
+                    Keys.onTabPressed: win.sel = (win.sel + 1) % Math.max(1, win.rows.length)
+                }
+            }
+
+            Rectangle {
+                anchors.top: field.bottom
+                width: parent.width
+                height: 1
+                color: Qt.rgba(1, 1, 1, 0.08)
+                visible: list.count > 0
+            }
+
+            ListView {
+                id: list
+                anchors.top: field.bottom
+                anchors.topMargin: 8
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 8
+                height: contentHeight
+                interactive: false
+                spacing: 2
+                model: win.rows
+                currentIndex: win.sel
+
+                delegate: Rectangle {
+                    id: row
+                    required property var modelData
+                    required property int index
+                    readonly property bool selected: index === win.sel
+                    width: ListView.view.width
+                    height: 46
+                    radius: 10
+                    color: selected ? Theme.accent : ma.containsMouse ? Theme.hover : "transparent"
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 14
+                        spacing: 12
+
+                        Item {
+                            implicitWidth: 30
+                            implicitHeight: 30
+                            IconImage {
+                                anchors.fill: parent
+                                implicitSize: 30
+                                visible: row.modelData.kind === "app"
+                                source: row.modelData.kind === "app" ? Quickshell.iconPath(row.modelData.entry.icon, "application-x-executable") : ""
+                                asynchronous: true
+                            }
+                            Rectangle {
+                                anchors.fill: parent
+                                visible: row.modelData.kind !== "app"
+                                radius: 8
+                                color: row.modelData.kind === "calc" ? Theme.orange : Theme.accent
+                                border.width: row.selected ? 1 : 0
+                                border.color: Qt.rgba(1, 1, 1, 0.5)
+                                Icon {
+                                    anchors.centerIn: parent
+                                    icon: row.modelData.kind === "calc" ? "calculate" : "travel_explore"
+                                    fill: 1
+                                    size: 19
+                                    color: "white"
+                                }
+                            }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            Label {
+                                Layout.fillWidth: true
+                                text: row.modelData.title
+                                font.pixelSize: row.modelData.kind === "calc" ? 17 : 14
+                                font.weight: Font.DemiBold
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                visible: text !== ""
+                                text: row.modelData.sub
+                                font.pixelSize: 12
+                                color: row.selected ? Qt.rgba(1, 1, 1, 0.8) : Theme.textDim
+                            }
+                        }
+                        Label {
+                            visible: row.selected
+                            text: row.modelData.kind === "calc" ? "↵ copy" : "↵ open"
+                            font.pixelSize: 12
+                            color: Qt.rgba(1, 1, 1, 0.75)
+                        }
+                    }
+                    MouseArea {
+                        id: ma
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onEntered: win.sel = row.index
+                        onClicked: win.activate(row.index)
+                    }
+                }
+            }
+        }
+    }
+}

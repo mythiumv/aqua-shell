@@ -1,0 +1,3 @@
+# personal state: the shell writes defaults on first start
+settings.json
+__pycache__/

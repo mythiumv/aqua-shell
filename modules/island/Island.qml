@@ -1,0 +1,412 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Widgets
+import qs.config
+import qs.services
+import qs.widgets
+
+// Dynamic Island: a black pill in the middle of the menu bar that morphs between states
+PanelWindow {
+    id: win
+    anchors.top: true
+    exclusionMode: ExclusionMode.Ignore
+    implicitWidth: 480
+    implicitHeight: Config.o.funLiquidIsland ? 460 : (Config.o.islandLyrics ? 290 : 200)   // +lyrics block
+    visible: Config.o.islandEnabled
+    color: "transparent"
+    WlrLayershell.namespace: "aqua-island"
+    WlrLayershell.layer: WlrLayer.Top
+    mask: Region { item: pill }
+
+    property var peek: null
+
+    readonly property var o: Config.o
+    readonly property string mode: (o.islandOsd && osdTimer.running) ? "osd"
+        : (o.islandNotifs && peekTimer.running && peek) ? "notif"
+        : (Ui.islandExpanded && Media.active) ? "player"
+        : (o.islandMedia && Media.playing) ? "media"
+        : "idle"
+
+    readonly property var sizes: ({
+        idle:   { w: 128, h: 26 },
+        media:  { w: 232, h: 26 },
+        osd:    { w: 300, h: 30 },
+        notif:  { w: 360, h: 40 },
+        player: { w: 400, h: 152 + (Lyrics.available ? 70 + 12 : 0) }   // 70 = LyricsBlock.blockH
+    })
+
+    onModeChanged: if (!Media.active) Ui.islandExpanded = false
+
+    Timer { id: osdTimer; interval: 1600 }
+    Timer { id: peekTimer; interval: 2800 }
+    Timer { id: collapseTimer; interval: 700; onTriggered: Ui.islandExpanded = false }
+
+    // ── Liquid island (Fun): see LiquidSim.qml (physics) and shaders/goo.frag (shape) ──
+    readonly property bool liquid: o.funLiquidIsland
+    LiquidSim {
+        id: goo
+        cx: win.width / 2
+        cy: pill.y + pill.height / 2
+        pw: pill.width
+        ph: pill.height
+        areaW: win.width
+        areaH: win.height
+        dragging: drag.active
+        tx: drag.translation.x
+        ty: drag.translation.y
+    }
+
+    // ── Party island (Fun): always glowing; faster colours and a beat-like pulse while music plays ──
+    readonly property bool party: o.funPartyIsland && !Theme.classic
+    readonly property bool partyHot: party && Media.playing
+    property real partyHue: 0
+    NumberAnimation on partyHue {
+        running: win.party
+        from: 0; to: 1
+        duration: win.partyHot ? 3200 : 9000
+        loops: Animation.Infinite
+    }
+
+    Connections {
+        target: Audio
+        function onTouched() { if (!Ui.ccOpen) osdTimer.restart() }
+    }
+    Connections {
+        target: Notifs
+        function onArrived(n) { win.peek = n; peekTimer.restart() }
+    }
+
+    FxItem {
+    id: fx
+    anchors.fill: parent
+    Velocity { id: vW; value: pill.width }
+    Velocity { id: vH; value: pill.height }
+    zoomRate: Qt.vector2d(vW.velocity / Math.max(1, pill.width), vH.velocity / Math.max(1, pill.height))
+    zoomCenter: Qt.point((pill.x + pill.width / 2) / Math.max(1, width), (pill.y + pill.height / 2) / Math.max(1, height))
+
+    // neon glow behind the pill (Party island)
+    Item {
+        id: glow
+        anchors.centerIn: pill
+        width: pill.width + 16
+        height: pill.height + 16
+        visible: win.party
+        opacity: 0
+        Behavior on opacity { NumberAnimation { duration: 400 } }
+        Component.onCompleted: opacity = Qt.binding(() => win.party ? 1 : 0)
+        scale: pill.scale
+
+        Rectangle {
+            id: glowShape
+            anchors.fill: parent
+            anchors.margins: 4
+            radius: height / 2
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Qt.hsla(win.partyHue, 1, 0.6, 1) }
+                GradientStop { position: 0.33; color: Qt.hsla((win.partyHue + 0.33) % 1, 1, 0.6, 1) }
+                GradientStop { position: 0.66; color: Qt.hsla((win.partyHue + 0.66) % 1, 1, 0.6, 1) }
+                GradientStop { position: 1.0; color: Qt.hsla(win.partyHue, 1, 0.6, 1) }
+            }
+            layer.enabled: win.party
+            layer.effect: MultiEffect { blurEnabled: true; blur: 0.8; blurMax: 28; autoPaddingEnabled: true }
+            // idle: slow breathing; playing: ~143 bpm beat with a sharp attack
+            SequentialAnimation on opacity {
+                running: win.party
+                loops: Animation.Infinite
+                NumberAnimation { to: 1.0; duration: win.partyHot ? 70 : 1400; easing.type: win.partyHot ? Easing.OutQuad : Easing.InOutSine }
+                NumberAnimation { to: win.partyHot ? 0.45 : 0.55; duration: win.partyHot ? 350 : 1400; easing.type: win.partyHot ? Easing.OutCubic : Easing.InOutSine }
+            }
+        }
+    }
+
+    // the island's body in Liquid mode: pill + tail + droplet as one gooey shape
+    ShaderEffect {
+        id: gooShape
+        anchors.fill: parent
+        visible: win.liquid
+        readonly property vector2d size: Qt.vector2d(width, height)
+        readonly property vector4d box: Qt.vector4d(goo.cx, goo.cy, pill.width / 2, pill.height / 2)
+        readonly property real rad: pill.radius
+        readonly property real pillBottom: pill.y + pill.height
+        // teardrop while attached: wide base → pinched neck → round blob at the tip
+        readonly property real f: Math.min(1, goo.s / goo.tearAt)
+        readonly property bool tail: goo.attached && (goo.s > 0.5 || Math.abs(goo.bx) > 0.5)
+        readonly property real rBase: pill.height / 2 * (1 - 0.35 * f)
+        readonly property real rNeck: 9 - 5.5 * f
+        // the neck runs from inside the pill right into the blob's centre, narrowing to rNeck there
+        readonly property vector4d cap: Qt.vector4d(goo.cx, pillBottom - rBase, goo.cx + goo.bx, pillBottom + goo.s - goo.tipR)
+        readonly property vector2d capR: tail ? Qt.vector2d(rBase, rNeck) : Qt.vector2d(0, 0)
+        readonly property vector3d drop: goo.attached
+            ? (tail ? Qt.vector3d(goo.cx + goo.bx, pillBottom + goo.s - goo.tipR, goo.tipR) : Qt.vector3d(0, 0, 0))
+            : Qt.vector3d(goo.dx, goo.dy, goo.dr)
+        // how far the smooth union reaches: tight on the tail's tip, long and stringy for a loose droplet
+        readonly property real reach: goo.attached ? 14 : 26
+        fragmentShader: Qt.resolvedUrl("../../shaders/goo.frag.qsb")
+    }
+
+    Rectangle {
+        id: pill
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 3
+        readonly property bool hovered: hover.hovered
+        readonly property int grow: hovered && (win.mode === "idle" || win.mode === "media") ? 8 : 0
+        readonly property real tw: win.sizes[win.mode].w + grow
+        readonly property real th: win.sizes[win.mode].h + grow / 4
+        // morphs between states with the spring; Liquid mode adds jelly on top
+        // physics springs (velocity carries through interruptions, e.g. OSD during a morph)
+        SpringValue { id: springW; target: pill.tw }
+        SpringValue { id: springH; target: pill.th }
+        readonly property real baseW: springW.value
+        readonly property real baseH: springH.value
+        width: Math.max(40, baseW + goo.jw)
+        height: Math.max(18, baseH + goo.jh)
+        radius: Math.min(height / 2, 32)
+        // Liquid mode: the goo shader draws the body, this only holds the content
+        color: win.liquid ? "transparent" : "black"
+        border.width: win.liquid ? 0 : 1
+        border.color: Qt.rgba(1, 1, 1, 0.06)
+        clip: true
+
+        DragHandler {
+            id: drag
+            target: null
+            enabled: win.liquid && win.mode !== "player"
+        }
+
+        HoverHandler {
+            id: hover
+            onHoveredChanged: {
+                if (hovered) collapseTimer.stop();
+                else if (Ui.islandExpanded) collapseTimer.restart();
+            }
+        }
+        TapHandler {
+            onTapped: {
+                if (win.mode === "notif") { Ui.toggleNC(); peekTimer.stop(); }
+                else if (win.mode !== "player" && Media.active) Ui.islandExpanded = true;
+            }
+        }
+
+        // ── compact media: art left, bars right ──
+        Item {
+            anchors.fill: parent
+            opacity: win.mode === "media" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+
+            ClippingRectangle {
+                anchors.left: parent.left
+                anchors.leftMargin: 5
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18; height: 18; radius: 5
+                color: "#2c2c2e"
+                Image {
+                    anchors.fill: parent
+                    source: Media.active?.trackArtUrl ?? ""
+                    fillMode: Image.PreserveAspectCrop
+                    sourceSize: Qt.size(64, 64)
+                }
+            }
+            EqBars {
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                barHeight: 12
+                color: Theme.green
+                playing: Media.playing
+            }
+        }
+
+        // ── volume OSD ──
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 14
+            spacing: 10
+            opacity: win.mode === "osd" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+
+            Icon { icon: Audio.icon; size: 17; fill: 1 }
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 6
+                radius: 3
+                color: Qt.rgba(1, 1, 1, 0.2)
+                Rectangle {
+                    height: parent.height
+                    radius: 3
+                    width: parent.width * (Audio.muted ? 0 : Math.min(1, Audio.volume))
+                    color: "white"
+                    Behavior on width { Snap { duration: 140 } }
+                }
+            }
+            Label {
+                text: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
+                font.pixelSize: 12
+                color: Theme.textDim
+                Layout.preferredWidth: 38
+                horizontalAlignment: Text.AlignRight
+                font.features: ({ "tnum": 1 })
+            }
+        }
+
+        // ── notification peek ──
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 7
+            anchors.rightMargin: 16
+            spacing: 9
+            opacity: win.mode === "notif" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+
+            AppIcon {
+                size: 28
+                source: win.peek ? Notifs.iconFor(win.peek) : ""
+            }
+            Label {
+                text: win.peek?.appName ?? ""
+                font.weight: Font.Bold
+                font.pixelSize: 13
+                Layout.maximumWidth: 110
+            }
+            Label {
+                text: win.peek?.summary ?? ""
+                color: Theme.textDim
+                font.pixelSize: 13
+                Layout.fillWidth: true
+            }
+        }
+
+        // ── expanded player ──
+        Item {
+            anchors.fill: parent
+            anchors.margins: 16
+            opacity: win.mode === "player" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: win.mode === "player" ? 260 : 100 } }
+            id: player
+            readonly property var p: Media.active
+
+            ClippingRectangle {
+                id: art
+                width: 62; height: 62; radius: 14
+                color: "#2c2c2e"
+                Image {
+                    anchors.fill: parent
+                    source: player.p?.trackArtUrl ?? ""
+                    fillMode: Image.PreserveAspectCrop
+                    sourceSize: Qt.size(128, 128)
+                }
+                Icon {
+                    anchors.centerIn: parent
+                    visible: !(player.p?.trackArtUrl)
+                    icon: "music_note"
+                    size: 28
+                    color: Theme.textDim
+                }
+            }
+            ColumnLayout {
+                anchors.left: art.right
+                anchors.leftMargin: 12
+                anchors.right: eq.left
+                anchors.rightMargin: 10
+                anchors.verticalCenter: art.verticalCenter
+                spacing: 1
+                Label {
+                    Layout.fillWidth: true
+                    text: player.p?.trackTitle || "Not Playing"
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: player.p?.trackArtist || player.p?.identity || ""
+                    color: Theme.textDim
+                    font.pixelSize: 13
+                }
+            }
+            EqBars {
+                id: eq
+                anchors.right: parent.right
+                anchors.top: art.top
+                anchors.topMargin: 6
+                barHeight: 16
+                color: Theme.green
+                playing: Media.playing
+            }
+
+            // lyrics (Riff): grows open with the same spring as the pill
+            Item {
+                id: lyricsSlot
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: art.bottom
+                SpringValue { id: lyricsH; target: Lyrics.available ? lyricsBlock.blockH + 12 : 0 }
+                height: Math.max(0, lyricsH.value)
+                clip: true
+                LyricsBlock {
+                    id: lyricsBlock
+                    y: 12
+                    width: parent.width
+                    height: blockH
+                    active: win.mode === "player" && Lyrics.available
+                    opacity: Lyrics.available ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+                }
+            }
+
+            // progress
+            RowLayout {
+                id: prog
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: lyricsSlot.bottom
+                anchors.topMargin: 10
+                spacing: 8
+                readonly property real len: player.p?.length ?? 0
+                readonly property real pos: player.p?.position ?? 0
+                Label { text: Media.fmt(prog.pos); font.pixelSize: 11; color: Theme.textFaint; font.features: ({ "tnum": 1 }) }
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 5
+                    radius: 2.5
+                    color: Qt.rgba(1, 1, 1, 0.18)
+                    Rectangle {
+                        height: parent.height
+                        radius: 2.5
+                        color: Qt.rgba(1, 1, 1, 0.85)
+                        width: prog.len > 0 ? parent.width * Math.min(1, prog.pos / prog.len) : 0
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        onClicked: m => {
+                            const p = Media.active;
+                            if (p?.canSeek && prog.len > 0) p.position = prog.len * Math.max(0, Math.min(1, (m.x - 6) / parent.width));
+                        }
+                    }
+                }
+                Label { text: "-" + Media.fmt(prog.len - prog.pos); font.pixelSize: 11; color: Theme.textFaint; font.features: ({ "tnum": 1 }) }
+            }
+
+            // controls
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: prog.bottom
+                anchors.topMargin: 4
+                spacing: 22
+                CircleButton { flat: true; icon: "fast_rewind"; iconSize: 24; implicitWidth: 34; implicitHeight: 34; onClicked: Media.active?.previous() }
+                CircleButton { flat: true; icon: Media.playing ? "pause" : "play_arrow"; iconSize: 30; implicitWidth: 36; implicitHeight: 36; onClicked: Media.active?.togglePlaying() }
+                CircleButton { flat: true; icon: "fast_forward"; iconSize: 24; implicitWidth: 34; implicitHeight: 34; onClicked: Media.active?.next() }
+            }
+        }
+    }
+    }
+}

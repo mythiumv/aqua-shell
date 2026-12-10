@@ -1,0 +1,29 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import qs.config
+
+// Global UI state
+Singleton {
+    property bool ccOpen: false
+    property bool ncOpen: false
+    property bool launcherOpen: false
+    property bool menuOpen: false
+    property bool aboutOpen: false
+    property bool keepAwake: false
+    property bool islandExpanded: false
+    property bool locked: false
+    property bool lockPreview: false
+    property string launcherQuery: ""
+    property bool settingsOpen: false
+    property string settingsPage: "appearance"
+    property string confirm: ""   // "", "restart", "shutdown", "logout"
+
+    function closeAll() { ccOpen = false; ncOpen = false; launcherOpen = false; menuOpen = false }
+    function toggleCC() { const o = !ccOpen; closeAll(); ccOpen = o }
+    function toggleNC() { const o = !ncOpen; closeAll(); ncOpen = o }
+    function toggleLauncher() { const o = !launcherOpen; closeAll(); launcherOpen = o }
+    function toggleMenu() { const o = !menuOpen; closeAll(); menuOpen = o }
+    function openSettings(page) { closeAll(); if (page) settingsPage = page; settingsOpen = true }
+    function lock() { closeAll(); confirm = ""; locked = true }
+}

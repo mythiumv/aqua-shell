@@ -1,0 +1,134 @@
+# Aqua
+
+A desktop shell for [Hyprland](https://hyprland.org), built with [Quickshell](https://quickshell.org).
+It has the macOS Sequoia / iOS 18 frosted look and HyperOS‑style spring motion, and it's light:
+everything is QML, with no background daemons besides Quickshell itself.
+
+## Features
+
+- **Menu bar**: workspaces, focused app name, system tray, clock, and optional CPU / GPU / RAM /
+  temperature / network stats (polled only while shown).
+- **Dynamic Island**: now-playing (art + bars), volume indicator, notification peek, and an
+  expanded media player. With [Riff](https://github.com/rootscripts/riff) it also shows
+  **word-synced lyrics**. See [Lyrics](#lyrics-from-riff).
+- **Dock**: pinned and running apps, magnification, autohide, iOS-style jiggle-to-remove.
+- **Control Center**: Wi‑Fi, Bluetooth, sound, Do Not Disturb, keep-awake and media.
+- **Notifications**: banners and a Notification Center, with per-app muting.
+- **Spotlight** launcher with web search fallback.
+- **Lock screen** (PAM, your normal login password) with idle lock and lock-before-sleep.
+- **System Settings** app: appearance, menu bar, island, dock, notifications, sound, network,
+  wallpaper, keyboard, lock and **Fun**: Liquid island, Party island, Classic Mac (1-bit),
+  rainbow accent, motion blur, parallax, jiggle mode, key sounds, over-exaggerated springs.
+
+## Requirements
+
+| What | Why |
+|------|-----|
+| Hyprland (Lua config, 0.57+) | compositor, global shortcuts, blur sync |
+| Quickshell 0.3+ | the shell runtime |
+| PipeWire (`pw-play`) | volume, sounds |
+| NetworkManager (`nmcli`) | Wi‑Fi in Control Center / Settings |
+| BlueZ | Bluetooth (optional) |
+| Python 3 | lyrics bridge (optional, only for Riff lyrics) |
+| Fonts: **Adwaita Sans**, **Material Symbols Rounded**, **Inter** | UI text, icons, lyrics |
+| `nvidia-smi` or an AMD GPU | GPU stat in the menu bar (optional) |
+
+On Arch / CachyOS, roughly:
+
+```sh
+sudo pacman -S hyprland quickshell pipewire networkmanager bluez python \
+               adwaita-fonts inter-font
+# Material Symbols Rounded: install from Google Fonts or the AUR
+```
+
+## Install
+
+```sh
+git clone <this repo> ~/.config/quickshell/aqua
+qs -c aqua            # try it
+```
+
+Start it with Hyprland and bind the shortcuts (`hyprland.lua`):
+
+```lua
+hl.on("hyprland.start", function ()
+  hl.exec_cmd("qs -c aqua")
+end)
+
+hl.bind("SUPER + SPACE", hl.dsp.global("aqua:launcher"))
+hl.bind("SUPER + A",     hl.dsp.global("aqua:controlcenter"))
+hl.bind("SUPER + N",     hl.dsp.global("aqua:notifications"))
+hl.bind("SUPER + M",     hl.dsp.global("aqua:island"))
+hl.bind("SUPER + L",     hl.dsp.global("aqua:lock"))
+hl.bind("SUPER + comma", hl.dsp.global("aqua:settings"))
+hl.bind("XF86AudioPlay", hl.dsp.global("aqua:playpause"), { locked = true })
+hl.bind("XF86AudioNext", hl.dsp.global("aqua:next"),      { locked = true })
+hl.bind("XF86AudioPrev", hl.dsp.global("aqua:previous"),  { locked = true })
+```
+
+All shortcuts: `launcher`, `controlcenter`, `notifications`, `island`, `lock`, `settings`,
+`power`, `playpause`, `next`, `previous`.
+
+Settings live in `settings.json` (created on first start, not tracked). Change them in the
+Settings app; edits to the file are picked up live too.
+
+## Scripting (IPC)
+
+```sh
+qs -c aqua ipc call aqua <function> [args]
+```
+
+`controlCenter`, `notifications`, `launcher`, `search <query>`, `menu`, `island`, `lyrics`,
+`dnd`, `lock`, `lockPreview`, `settings <page>`, `about`, `power <shutdown|restart|logout>`,
+`wallpaper <path>`.
+
+## Lyrics from Riff
+
+The expanded island shows the current lyric line filling word by word, with the next line
+dimmed below. Riff finds and times the lyrics; Aqua draws and animates them.
+
+```
+Riff plugin ──HTTP (localhost:47380)──▶ lyrics-bridge.py ──stdout──▶ Lyrics.qml ──▶ island
+```
+
+1. Copy `extras/riff-aqua-lyrics.js` into Riff's plugin folder (`~/.cache/devsize/plugins/`)
+   and enable it in Riff → Settings → Plugins, then restart Riff.
+2. Play a song with synced lyrics and expand the island (Super+M).
+
+Lines with real word timings use them; line-only lyrics get estimated word timings, the
+same way Riff does. Toggle in Settings → Dynamic Island → Lyrics. Check state with
+`qs -c aqua ipc call aqua lyrics`.
+
+`extras/riff-aqua.css` is a matching Riff theme (Riff → Settings → Custom themes → Add).
+
+## Layout
+
+```
+shell.qml        entry: windows, IPC, global shortcuts
+config/          Config (settings.json) and Theme (colors, radii, motion)
+services/        singletons: media, audio, network, bluetooth, notifications, lyrics, …
+modules/         bar, island, dock, controlcenter, notifications, launcher, lock, settings, …
+widgets/         shared controls and physics (SpringValue, Spring, Wiggle, …)
+shaders/         goo (Liquid island), classic (1-bit), motion blur; .qsb are compiled
+extras/          Riff plugin + theme
+tests/           lyrics tests
+docs/            design specs and plans
+```
+
+## Tests
+
+```sh
+python3 -m unittest tests/test_lyrics_bridge.py
+QT_QPA_PLATFORM=offscreen QML_XHR_ALLOW_FILE_READ=1 /usr/lib/qt6/bin/qmltestrunner -input tests/tst_riffplugin.qml
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_lyricscore.qml
+```
+
+Use the Qt 6 `qmltestrunner`: on Arch, `/usr/bin/qmltestrunner` is the Qt 5 one and exits silently.
+
+## Known issues
+
+- If Quickshell was built against an older Qt than the one installed, quitting it can
+  segfault and the crash handler relaunches it, leaving two bars. Restart with
+  `kill -9` on every PID from `qs list --all`, then `qs -c aqua -d`. Rebuilding Quickshell fixes it.
+- Hot reload can fail after editing several files at once ("module qs.* is not installed");
+  a clean restart fixes it.

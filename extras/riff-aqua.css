@@ -1,0 +1,80 @@
+/* @name Aqua
+ * @author myth
+ * @description Matches the Aqua shell: Apple dark palette, system blue, Adwaita Sans
+ *
+ * Matches the Aqua Quickshell shell (~/.config/quickshell/aqua):
+ * Apple dark system palette, #0a84ff accent, Adwaita Sans, softer corners.
+ * Colors, font and corner radii only: no layout changes.
+ *
+ * Riff writes its color tokens inline on <html> from JavaScript, so every
+ * token needs !important. Surfaces and text keep Riff's --ui-alpha /
+ * --text-alpha mix, so its transparency sliders still work.
+ * Ctrl+Shift+R in Riff turns all custom themes off if anything breaks.
+ */
+
+:root {
+  /* ── Surfaces (Apple dark: systemBackground → tertiary fills) ── */
+  --md-sys-color-background-solid: #161618 !important;
+  --md-sys-color-surface-solid: #161618 !important;
+  --md-sys-color-surface-dim-solid: #111113 !important;
+  --md-sys-color-surface-bright-solid: #3a3a3c !important;
+  --md-sys-color-surface-container-lowest-solid: #0e0e10 !important;
+  --md-sys-color-surface-container-low-solid: #1c1c1e !important;
+  --md-sys-color-surface-container-solid: #212124 !important;
+  --md-sys-color-surface-container-high-solid: #2c2c2e !important;
+  --md-sys-color-surface-container-highest-solid: #3a3a3c !important;
+
+  --md-sys-color-background: color-mix(in srgb, var(--md-sys-color-background-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface: color-mix(in srgb, var(--md-sys-color-surface-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-dim: color-mix(in srgb, var(--md-sys-color-surface-dim-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-bright: color-mix(in srgb, var(--md-sys-color-surface-bright-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-container-lowest: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-container-low: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-container: color-mix(in srgb, var(--md-sys-color-surface-container-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-container-high: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-container-highest: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-variant: #2c2c2e !important;
+
+  /* ── Text (Aqua: #f5f5f7, dim 62%, faint 38%) ── */
+  --md-sys-color-on-surface-solid: #f5f5f7 !important;
+  --md-sys-color-on-surface-variant-solid: #a1a1a6 !important;
+  --md-sys-color-on-surface: color-mix(in srgb, var(--md-sys-color-on-surface-solid) var(--text-alpha), transparent) !important;
+  --md-sys-color-on-surface-variant: color-mix(in srgb, var(--md-sys-color-on-surface-variant-solid) var(--text-alpha), transparent) !important;
+  --md-sys-color-outline: #636366 !important;
+  --md-sys-color-outline-variant: #38383a !important;
+
+  /* ── Accent (Aqua system blue) ── */
+  --md-sys-color-primary: #0a84ff !important;
+  --md-sys-color-on-primary: #ffffff !important;
+  --md-sys-color-primary-container: #0a3a6e !important;
+  --md-sys-color-on-primary-container: #cfe6ff !important;
+  --md-sys-color-secondary: #64a8ff !important;
+  --md-sys-color-secondary-container: #1f3550 !important;
+  --md-sys-color-on-secondary-container: #d6e8ff !important;
+  --md-sys-color-tertiary: #7d7aff !important;          /* Aqua indigo */
+  --md-sys-color-tertiary-container: #2b2a5c !important;
+
+  /* ── Status (Aqua red) ── */
+  --md-sys-color-error: #ff453a !important;
+  --md-sys-color-on-error: #ffffff !important;
+  --md-sys-color-error-container: #5c1a16 !important;
+  --md-sys-color-on-error-container: #ffd9d6 !important;
+
+  /* ── Buttons follow the accent ── */
+  --btn-primary-bg: #0a84ff !important;
+  --btn-primary-fg: #ffffff !important;
+  --btn-primary-hover: #3399ff !important;
+
+  /* ── Type (same font as the shell) ── */
+  --font-family: 'Adwaita Sans', 'Inter', system-ui, sans-serif !important;
+
+  /* ── Corners: Aqua panels are 22px, modules 16px ── */
+  --md-shape-corner-m: 14px !important;
+  --md-shape-corner-l: 16px !important;
+  --md-shape-corner-xl: 22px !important;
+}
+
+::selection {
+  background: rgba(10, 132, 255, 0.45);
+  color: #ffffff;
+}

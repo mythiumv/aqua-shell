@@ -1,0 +1,93 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Persisted settings: ~/.config/quickshell/aqua/settings.json (edited by System Settings, applies live)
+Singleton {
+    id: root
+    readonly property alias o: adapter
+    readonly property bool loaded: file.loaded
+
+    // static
+    readonly property string terminal: "kitty"
+    readonly property string webSearch: "https://duckduckgo.com/?q="
+
+    FileView {
+        id: file
+        path: Quickshell.shellPath("settings.json")
+        watchChanges: true
+        onFileChanged: reload()
+        onAdapterUpdated: writeAdapter()
+        onLoadFailed: err => { if (err === FileViewError.FileNotFound) writeAdapter() }
+
+        JsonAdapter {
+            id: adapter
+
+            // ── Appearance ──
+            property string accent: "#0a84ff"
+            property real glassOpacity: 0.45
+            property real barOpacity: 0.30
+            property int radius: 22
+            property string font: "Adwaita Sans"
+            property string motion: "balanced"      // relaxed | balanced | fast
+            property int blurSize: 8
+            property int blurPasses: 3
+            property real blurVibrancy: 0.25
+
+            // ── Wallpaper ── ("" = built-in Aqua gradient)
+            property string wallpaper: ""
+
+            // ── Menu bar ──
+            property bool barAppName: true
+            property bool barWorkspaces: true
+            property bool clock24h: true
+            property bool clockSeconds: false
+            property bool clockDate: true
+            property bool statsEnabled: true
+            property bool statCpu: true
+            property bool statRam: true
+            property bool statGpu: true
+            property bool statTemp: true
+            property bool statNet: false
+            property int statsInterval: 2
+
+            // ── Dynamic Island ──
+            property bool islandEnabled: true
+            property bool islandMedia: true
+            property bool islandOsd: true
+            property bool islandNotifs: true
+            property bool islandLyrics: true
+
+            // ── Dock ──
+            property bool dockEnabled: true
+            property bool dockAutohide: true
+            property int dockSize: 50
+            property real dockMagnify: 1.5
+            property var pinned: ["firefox", "kitty", "org.kde.dolphin", "vscodium", "app.unisic.Unisic", "btop"]
+
+            // ── Notifications ──
+            property bool dnd: false
+            property int bannerSeconds: 5
+            property var mutedApps: []
+
+            // ── Lock screen ──
+            property int idleLockMinutes: 15
+            property bool lockBeforeSleep: true
+
+            // ── Fun ──
+            property bool funMotionBlur: false
+            property bool funExaggerated: false
+            property bool funClassicMac: false
+            property bool funJiggle: false
+            property bool funLiquidIsland: false
+            property bool funKeySounds: false
+            property bool funRainbow: false
+            property bool funParallax: false
+            property bool funPartyIsland: false
+            property int funBlurVariant: 0
+        }
+    }
+
+    function set(key, value) { adapter[key] = value }
+}
