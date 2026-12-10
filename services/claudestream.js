@@ -148,10 +148,62 @@ function controlLine(requestId, subtype, fields) {
     return JSON.stringify({ type: "control_request", request_id: requestId, request: Object.assign({ subtype: subtype }, fields) });
 }
 
-// Markdown only: backslash-escape every "<" and every "[" after "!", so no HTML tag or image
-// (inline or reference-style) can form and nothing is fetched. Escaping beats stripping: no regex to outwit.
+// Markdown only, nothing fetched: outside code, every "<" gets an unescaped-backslash in front (so no HTML
+// tag forms, even after an input backslash) and every "![" loses its image meaning. Code spans and fenced
+// blocks stay verbatim: Markdown parses neither HTML nor images there, and escapes would show literally.
+function safeProse(p) {
+    let out = "", i = 0;
+    while (i < p.length) {
+        const ch = p[i];
+        if (ch === "\\") {
+            let n = 0;
+            while (p[i + n] === "\\") n++;
+            out += p.substr(i, n);
+            i += n;
+            if (p[i] === "<") { out += (n % 2 === 0 ? "\\<" : "<"); i++; }
+            else if (p[i] === "`" && n % 2 === 1) { out += "`"; i++; }   // escaped backtick opens no code span
+            continue;
+        }
+        if (ch === "`") {
+            let m = 0;
+            while (p[i + m] === "`") m++;
+            const ticks = "`".repeat(m);
+            let j = i + m;
+            for (;;) {
+                j = p.indexOf(ticks, j);
+                if (j < 0 || (p[j - 1] !== "`" && p[j + m] !== "`")) break;
+                while (p[j] === "`") j++;
+            }
+            if (j < 0) { out += ticks; i += m; }
+            else { out += p.slice(i, j + m); i = j + m; }
+            continue;
+        }
+        if (ch === "<") { out += "\\<"; i++; continue; }
+        if (ch === "!" && p[i + 1] === "[") { out += "!\\["; i += 2; continue; }
+        out += ch;
+        i++;
+    }
+    return out;
+}
+
 function safeMarkdown(text) {
-    return String(text).replace(/</g, "\\<").replace(/!\[/g, "!\\[");
+    const lines = String(text).split("\n");
+    const out = [];
+    let prose = [], fence = null;
+    const flush = () => { if (prose.length) out.push(safeProse(prose.join("\n"))); prose = []; };
+    for (const line of lines) {
+        if (fence) {
+            out.push(line);
+            const c = line.match(/^ {0,3}(`{3,}|~{3,})\s*$/);
+            if (c && c[1][0] === fence[0] && c[1].length >= fence.length) fence = null;
+            continue;
+        }
+        const o = line.match(/^ {0,3}(`{3,}|~{3,})/);
+        if (o) { flush(); fence = o[1]; out.push(line); continue; }   // an unclosed fence runs to the end, as in CommonMark
+        prose.push(line);
+    }
+    flush();
+    return out.join("\n");
 }
 
 function toolSummary(name, input) {

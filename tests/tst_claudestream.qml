@@ -46,5 +46,17 @@ TestCase {
     function test_safeMarkdown() { compare(C.safeMarkdown("a <img src=\"http://x\"> ![pic](http://y/z.png) **b**"), "a \\<img src=\"http://x\"> !\\[pic](http://y/z.png) **b**") }
     function test_safeMarkdownRefImage() { compare(C.safeMarkdown("![x][r]\n\n[r]: http://y"), "!\\[x][r]\n\n[r]: http://y") }
     function test_safeMarkdownEscapedBackslash() { compare(C.safeMarkdown("\\\\![a](u)"), "\\\\!\\[a](u)") }
+    // what Qt actually renders: no tag or image may survive, whatever escapes the input already has
+    TextEdit { id: md; textFormat: TextEdit.MarkdownText }
+    function rendered(t) { md.text = C.safeMarkdown(t); return md.getText(0, md.length) }
+    function test_renderBackslashTag() { compare(rendered("\\<img src=x>"), "<img src=x>") }
+    function test_renderDoubleBackslashTag() { compare(rendered("\\\\<img src=x>"), "\\<img src=x>") }
+    function test_renderTag() { compare(rendered("a <b>bold</b>"), "a <b>bold</b>") }
+    function test_renderImage() { verify(rendered("![pic](http://127.0.0.1:9/x.png)").includes("![pic]")) }
+    function test_renderInlineCode() { compare(rendered("use `Vec<T>` here"), "use Vec<T> here") }
+    function test_renderFence() { compare(rendered("```\n<div>\\n</div>\n```"), "<div>\\n</div>") }
+    function test_renderEscapedBacktick() { verify(rendered("\\`<img src=x>`").includes("<img src=x>")) }
+    function test_renderUnclosedFence() { compare(rendered("```\n<b>x</b>"), "<b>x</b>") }
+    function test_renderPlainEscapes() { compare(rendered("a \\* b"), "a * b") }
     function test_summary() { compare(C.toolSummary("Bash", { command: "ls -la" }), "ls -la"); compare(C.toolSummary("Write", { file_path: "/a/b/fav.txt" }), "/a/b/fav.txt"); compare(C.toolSummary("Mystery", {}), "Mystery") }
 }
