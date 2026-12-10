@@ -16,6 +16,7 @@ import qs.modules.menu
 import qs.modules.dock
 import qs.modules.lock
 import qs.modules.settings
+import qs.modules.claude
 import qs.config
 
 ShellRoot {
@@ -43,6 +44,7 @@ ShellRoot {
     }
 
     Lock {}
+    ClaudePanel {}
 
     LazyLoader {
         active: Ui.settingsOpen
@@ -61,7 +63,6 @@ ShellRoot {
         function clipboard(): void { Ui.openClipboard() }
         function claude(): void { Ui.toggleClaude() }
         function claudeDebug(): string { return Claude.debug() }
-        function claudeSay(text: string): void { Claude.send(text) }   // temporary, removed once the panel exists
         function search(query: string): void { Ui.closeAll(); Ui.launcherQuery = query; Ui.launcherOpen = true }
         function menu(): void { Ui.toggleMenu() }
         function island(): void { Ui.islandExpanded = !Ui.islandExpanded }

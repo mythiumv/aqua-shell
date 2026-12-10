@@ -90,8 +90,9 @@ PanelWindow {
                 onScrolled: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))
             }
             BarButton {
-                Icon { icon: "smart_toy"; size: 18 }
-                onClicked: Quickshell.execDetached({ command: [Config.terminal, "claude"], workingDirectory: Quickshell.env("HOME") })
+                active: Ui.claudeOpen
+                Image { source: "../../assets/claude.svg"; sourceSize: Qt.size(16, 16) }
+                onClicked: Ui.toggleClaude()
             }
             BarButton {
                 active: Ui.ccOpen

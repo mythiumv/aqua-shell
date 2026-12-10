@@ -1,0 +1,156 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.config
+import qs.services
+import qs.widgets
+import "../../services/claudestream.js" as C
+
+// Chat transcript: Markdown replies (sanitized), tool cards, collapsed thinking. Follows the end
+// unless the user has scrolled up.
+ListView {
+    id: list
+    property bool follow: true
+
+    clip: true
+    spacing: 10
+    model: Claude.state.messages
+    boundsBehavior: Flickable.StopAtBounds
+    onMovementEnded: follow = atYEnd
+    onContentHeightChanged: if (follow) Qt.callLater(positionViewAtEnd)
+    onCountChanged: if (follow) Qt.callLater(positionViewAtEnd)
+
+    footer: Item { width: list.width; height: 10 }
+
+    delegate: Item {
+        id: msg
+        required property var modelData
+        width: ListView.view.width
+        height: body.implicitHeight
+
+        ColumnLayout {
+            id: body
+            width: parent.width
+            spacing: 6
+
+            // user bubble
+            Rectangle {
+                visible: msg.modelData.role === "user"
+                Layout.alignment: Qt.AlignRight
+                Layout.maximumWidth: msg.width * 0.8
+                implicitWidth: userText.implicitWidth + 24
+                implicitHeight: userText.implicitHeight + 16
+                radius: 16
+                color: Theme.accent
+                TextEdit {
+                    id: userText
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth, msg.width * 0.8 - 24)
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    textFormat: TextEdit.PlainText
+                    text: msg.modelData.role === "user" ? msg.modelData.blocks.map(b => b.text).join("\n") : ""
+                    color: "white"
+                    font.family: Theme.font
+                    font.pixelSize: 14
+                }
+            }
+
+            // error row
+            Label {
+                visible: msg.modelData.role === "error"
+                Layout.fillWidth: true
+                text: msg.modelData.role === "error" ? msg.modelData.blocks[0].text : ""
+                color: Theme.red
+                textFormat: Text.PlainText
+            }
+
+            // assistant blocks
+            Repeater {
+                model: msg.modelData.role === "assistant" ? msg.modelData.blocks : []
+                delegate: Loader {
+                    id: blk
+                    required property var modelData
+                    Layout.fillWidth: true
+                    sourceComponent: modelData.kind === "text" ? textBlock : modelData.kind === "tool" ? toolBlock : thinkingBlock
+                }
+            }
+        }
+    }
+
+    Component {
+        id: textBlock
+        TextEdit {
+            readonly property var b: parent.modelData
+            readOnly: true
+            selectByMouse: true
+            wrapMode: TextEdit.Wrap
+            textFormat: TextEdit.MarkdownText
+            text: C.safeMarkdown(b.text)
+            color: Theme.text
+            selectionColor: Theme.accent
+            font.family: Theme.font
+            font.pixelSize: 14
+        }
+    }
+
+    Component {
+        id: thinkingBlock
+        Column {
+            readonly property var b: parent.modelData
+            property bool expanded: false
+            spacing: 4
+            Label {
+                text: (expanded ? "▾ " : "▸ ") + "Thinking…"
+                color: Theme.textFaint
+                MouseArea { anchors.fill: parent; onClicked: parent.parent.expanded = !parent.parent.expanded }
+            }
+            Label {
+                visible: parent.expanded && parent.b.text !== ""
+                width: parent.width
+                text: parent.b.text
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                elide: Text.ElideNone
+                color: Theme.textDim
+                font.pixelSize: 12
+            }
+        }
+    }
+
+    Component {
+        id: toolBlock
+        Rectangle {
+            readonly property var b: parent.modelData
+            property bool expanded: false
+            implicitHeight: col.implicitHeight + 16
+            radius: Theme.radiusModule
+            color: Theme.module
+            ColumnLayout {
+                id: col
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 6
+                RowLayout {
+                    spacing: 8
+                    Icon { icon: b.isError ? "error" : b.result ? "check_circle" : "pending"; size: 16; color: b.isError ? Theme.red : Theme.textDim }
+                    Label { text: b.name; font.weight: Font.DemiBold }
+                    Label { Layout.fillWidth: true; text: C.toolSummary(b.name, b.input); color: Theme.textDim; textFormat: Text.PlainText }
+                }
+                Label {
+                    visible: expanded
+                    Layout.fillWidth: true
+                    text: JSON.stringify(b.input, null, 2) + (b.result ? "\n\n" + b.result : "")
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WrapAnywhere
+                    elide: Text.ElideRight
+                    maximumLineCount: 30
+                    font.family: "monospace"
+                    font.pixelSize: 12
+                    color: Theme.textDim
+                }
+            }
+            MouseArea { anchors.fill: parent; onClicked: parent.expanded = !parent.expanded }
+        }
+    }
+}

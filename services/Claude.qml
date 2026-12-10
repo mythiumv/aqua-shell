@@ -124,6 +124,7 @@ Singleton {
         if (!ev) return;
         const before = state;
         state = C.reduce(state, ev);
+        if (before.busy && !state.busy) refreshSessions();   // new sessions get their title after a turn
         if (Ui.claudeOpen) return;
         if (state.pending.length > before.pending.length) _notify("Needs your answer: " + state.pending[state.pending.length - 1].toolName);
         else if (before.busy && !state.busy) { unseen = true; _notify("Finished"); }
