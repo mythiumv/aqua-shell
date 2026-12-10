@@ -33,6 +33,21 @@ Singleton {
             .map(x => x.e);
     }
 
+    // Spotlight "> " commands
+    readonly property var commands: [
+        { name: "Lock Screen", icon: "lock", run: () => Ui.lock() },
+        { name: "Do Not Disturb", icon: "do_not_disturb_on", run: () => Config.o.dnd = !Config.o.dnd },
+        { name: "System Settings", icon: "settings", run: () => Ui.openSettings("") },
+        { name: "Wallpaper", icon: "wallpaper", run: () => Ui.openSettings("wallpaper") },
+        { name: "Control Center", icon: "toggle_on", run: () => Ui.toggleCC() },
+        { name: "Notifications", icon: "notifications", run: () => Ui.toggleNC() },
+        { name: "Restart Aqua", icon: "refresh", run: () => Quickshell.reload(true) },
+        { name: "Sleep", icon: "bedtime", run: () => Quickshell.execDetached(["systemctl", "suspend"]) },
+        { name: "Restart", icon: "restart_alt", run: () => Ui.confirm = "restart" },
+        { name: "Log Out", icon: "logout", run: () => Ui.confirm = "logout" },
+        { name: "Shut Down", icon: "power_settings_new", run: () => Ui.confirm = "shutdown" }
+    ]
+
     // open Hyprland windows whose title or app id contains the query
     function windows(text) {
         const q = text.trim().toLowerCase();

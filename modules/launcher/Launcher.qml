@@ -44,6 +44,11 @@ PanelWindow {
             }));
             return c.length ? c : [{ kind: "info", icon: "content_paste_off", hint: " ", title: "Clipboard is empty", sub: "" }];
         }
+        if (input.text.startsWith(">")) {
+            const q = input.text.slice(1).trim().toLowerCase();
+            return Apps.commands.filter(c => c.name.toLowerCase().includes(q))
+                .map(c => ({ kind: "cmd", cmd: c, icon: c.icon, hint: "↵ run", title: c.name, sub: "" }));
+        }
         if (!input.text.trim()) return [];
         const r = [];
         if (calc !== null) r.push({ kind: "calc", title: String(calc), sub: input.text.trim() + " =" });
@@ -79,6 +84,8 @@ PanelWindow {
     function activate(i) {
         const r = rows[i];
         if (!r || r.kind === "info") return;
+        // close first so panels the command opens aren't closed by closeAll()
+        if (r.kind === "cmd") { Ui.launcherOpen = false; r.cmd.run(); return; }
         if (r.kind === "clip") { Ui.launcherOpen = false; Clip.paste(r.line); return; }
         if (r.kind === "window") Apps.focusWindow(r.address);
         else if (r.kind === "app") Apps.launch(r.entry);
@@ -102,7 +109,7 @@ PanelWindow {
             id: card
             anchors.horizontalCenter: parent.horizontalCenter
             width: 640
-            height: 58 + (list.count > 0 ? list.contentHeight + 17 : 0)
+            height: 58 + (list.count > 0 ? list.height + 17 : 0)
             radius: 22
             clip: true
             Behavior on height { Spring { duration: 420 } }
@@ -175,8 +182,10 @@ PanelWindow {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.margins: 8
-                height: contentHeight
-                interactive: false
+                height: Math.min(contentHeight, 8 * 48)   // 8 rows, then scroll (clipboard history has up to 50)
+                interactive: contentHeight > height
+                clip: true
+                onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
                 spacing: 2
                 model: win.rows
                 currentIndex: win.sel
