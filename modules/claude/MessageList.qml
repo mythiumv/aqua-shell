@@ -12,7 +12,7 @@ ListView {
     property bool follow: true
 
     clip: true
-    spacing: 10
+    spacing: 18
     model: Claude.rows   // ListModel edited in place: scroll position and expanded cards survive updates
     boundsBehavior: Flickable.StopAtBounds
     onMovementEnded: follow = atYEnd
@@ -49,7 +49,7 @@ ListView {
         ColumnLayout {
             id: body
             width: parent.width
-            spacing: 6
+            spacing: 10
 
             // user bubble
             Rectangle {
@@ -101,17 +101,28 @@ ListView {
 
     Component {
         id: textBlock
-        TextEdit {
+        // one TextEdit per paragraph, with real space between them; sanitized first, then split
+        Column {
+            id: para
             readonly property var b: parent.modelData
-            readOnly: true
-            selectByMouse: true
-            wrapMode: TextEdit.Wrap
-            textFormat: TextEdit.MarkdownText
-            text: C.safeMarkdown(b.text)
-            color: Theme.text
-            selectionColor: Theme.accent
-            font.family: Theme.font
-            font.pixelSize: 14
+            readonly property var parts: C.paragraphs(C.safeMarkdown(b.text))
+            spacing: 10
+            Repeater {
+                model: para.parts.length   // count model: streaming updates text in place
+                delegate: TextEdit {
+                    required property int index
+                    width: para.width
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    textFormat: TextEdit.MarkdownText
+                    text: para.parts[index] ?? ""
+                    color: Theme.text
+                    selectionColor: Theme.accent
+                    font.family: Theme.font
+                    font.pixelSize: 14
+                }
+            }
         }
     }
 

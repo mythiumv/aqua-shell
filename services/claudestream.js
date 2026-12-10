@@ -265,3 +265,27 @@ function listOps(rows, msgs) {
     }
     return ops;
 }
+
+// Splits Markdown at blank lines into paragraphs, so the view can space them out (Qt's Markdown
+// view puts no gap between paragraphs). Never splits inside a fence, indented code or a loose list.
+function paragraphs(md) {
+    const out = [];
+    let cur = [], blanks = [], fence = null;
+    for (const line of String(md).split("\n")) {
+        const f = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+        if (fence) {
+            cur.push(line);
+            if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !line.slice(f[0].length).trim()) fence = null;
+            continue;
+        }
+        if (!line.trim()) { if (cur.length) blanks.push(line); continue; }
+        const continues = /^\s/.test(line) || /^([-*+]|\d+[.)])\s/.test(line);
+        if (blanks.length && !continues) { out.push(cur.join("\n")); cur = []; }
+        else cur = cur.concat(blanks);
+        blanks = [];
+        cur.push(line);
+        if (f) fence = f[1];
+    }
+    if (cur.length) out.push(cur.join("\n"));
+    return out;
+}

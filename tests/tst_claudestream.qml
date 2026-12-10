@@ -99,5 +99,12 @@ TestCase {
         compare(C.listOps(rows, [{ id: "z", role: "user", blocks: [] }])[0].op, "reset");
         compare(C.listOps(rows, [])[0].op, "reset");
     }
+    function test_paragraphsSplit() { compare(C.paragraphs("a\nb\n\nc\n\n\nd"), ["a\nb", "c", "d"]) }
+    function test_paragraphsKeepFence() { compare(C.paragraphs("x\n\n```\none\n\ntwo\n```\n\ny"), ["x", "```\none\n\ntwo\n```", "y"]) }
+    function test_paragraphsKeepTildeFence() { compare(C.paragraphs("~~~\na\n\nb\n~~~"), ["~~~\na\n\nb\n~~~"]) }
+    function test_paragraphsKeepLooseList() { compare(C.paragraphs("1. a\n\n2. b\n\n- c\n\n  more\n\nend"), ["1. a\n\n2. b\n\n- c\n\n  more", "end"]) }
+    function test_paragraphsKeepIndentedCode() { compare(C.paragraphs("t\n\n    code\n\n    more"), ["t\n\n    code\n\n    more"]) }
+    function test_paragraphsUnclosedFence() { compare(C.paragraphs("```\na\n\nb"), ["```\na\n\nb"]) }
+    function test_paragraphsEmpty() { compare(C.paragraphs(""), []) }
     function test_summary() { compare(C.toolSummary("Bash", { command: "ls -la" }), "ls -la"); compare(C.toolSummary("Write", { file_path: "/a/b/fav.txt" }), "/a/b/fav.txt"); compare(C.toolSummary("Mystery", {}), "Mystery") }
 }

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Layouts
 import qs.config
 import qs.widgets
@@ -24,14 +25,18 @@ Item {
         Keys.onEscapePressed: root.open = false
     }
 
+    // lives on the window's top layer: inside the composer, the chat list under it ate the clicks
     Rectangle {
+        id: pop
+        parent: root.Window.contentItem ?? root
+        z: 1000
         visible: root.open
-        anchors.bottom: chip.top
-        anchors.bottomMargin: 6
         width: Math.max(140, menu.implicitWidth + 12)
         height: menu.implicitHeight + 12
-        radius: 12
-        color: Theme.glass
+        x: root.open ? root.mapToItem(parent, 0, 0).x : 0
+        y: root.open ? root.mapToItem(parent, 0, 0).y - height - 6 : 0
+        radius: 14
+        color: Qt.rgba(0.11, 0.11, 0.12, 0.97)   // solid: the chat must not show through the menu
         border.width: 1
         border.color: Theme.glassBorder
         ColumnLayout {
