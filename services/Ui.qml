@@ -23,6 +23,8 @@ Singleton {
     function toggleCC() { const o = !ccOpen; closeAll(); ccOpen = o }
     function toggleNC() { const o = !ncOpen; closeAll(); ncOpen = o }
     function toggleLauncher() { const o = !launcherOpen; closeAll(); launcherOpen = o }
+    // Spotlight in clipboard mode; Launcher picks up launcherQuery even when already open
+    function openClipboard() { if (!launcherOpen) { closeAll(); launcherOpen = true; } launcherQuery = "clip "; }
     function toggleMenu() { const o = !menuOpen; closeAll(); menuOpen = o }
     function openSettings(page) { closeAll(); if (page) settingsPage = page; settingsOpen = true }
     function lock() { closeAll(); confirm = ""; locked = true }

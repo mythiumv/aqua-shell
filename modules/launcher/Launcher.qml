@@ -32,7 +32,18 @@ PanelWindow {
     readonly property var calc: Apps.calc(input.text)
     readonly property var conv: Convert.convert(input.text)
     readonly property var apps: Apps.search(input.text)
+    // "clip" / "clip <filter>": clipboard history mode
+    readonly property bool clipMode: /^clip(\s|$)/.test(input.text)
+    onClipModeChanged: if (clipMode) Clip.refresh()
     readonly property var rows: {
+        if (clipMode) {
+            const q = input.text.slice(4).trim().toLowerCase();
+            const c = Clip.entries.filter(e => !q || e.preview.toLowerCase().includes(q)).map(e => ({
+                kind: "clip", line: e.line, icon: e.image ? "image" : "content_paste", hint: "↵ paste",
+                title: e.image ? "Image · " + e.meta : e.preview, sub: ""
+            }));
+            return c.length ? c : [{ kind: "info", icon: "content_paste_off", hint: " ", title: "Clipboard is empty", sub: "" }];
+        }
         if (!input.text.trim()) return [];
         const r = [];
         if (calc !== null) r.push({ kind: "calc", title: String(calc), sub: input.text.trim() + " =" });
@@ -49,12 +60,22 @@ PanelWindow {
             Ui.launcherQuery = "";
             visible = true;
             input.forceActiveFocus();
+            if (clipMode) Clip.refresh();
+        }
+    }
+
+    // Super+V while Spotlight is already open: switch mode instead of closing
+    Connections {
+        target: Ui
+        function onLauncherQueryChanged() {
+            if (win.open && Ui.launcherQuery) { input.text = Ui.launcherQuery; Ui.launcherQuery = ""; }
         }
     }
 
     function activate(i) {
         const r = rows[i];
-        if (!r) return;
+        if (!r || r.kind === "info") return;
+        if (r.kind === "clip") { Ui.launcherOpen = false; Clip.paste(r.line); return; }
         if (r.kind === "app") Apps.launch(r.entry);
         else if (r.kind === "calc") Quickshell.clipboardText = r.title;
         else Qt.openUrlExternally(Config.webSearch + encodeURIComponent(input.text.trim()));
@@ -124,6 +145,12 @@ PanelWindow {
                     Keys.onEnterPressed: win.activate(win.sel)
                     Keys.onUpPressed: win.sel = Math.max(0, win.sel - 1)
                     Keys.onDownPressed: win.sel = Math.min(win.rows.length - 1, win.sel + 1)
+                    // Delete at the end of the text removes the selected clipboard entry
+                    Keys.onDeletePressed: e => {
+                        const r = win.rows[win.sel];
+                        if (r?.kind === "clip" && input.cursorPosition === input.text.length) Clip.remove(r.line);
+                        else e.accepted = false;
+                    }
                     Keys.onTabPressed: win.sel = (win.sel + 1) % Math.max(1, win.rows.length)
                 }
             }
@@ -184,7 +211,7 @@ PanelWindow {
                                 border.color: Qt.rgba(1, 1, 1, 0.5)
                                 Icon {
                                     anchors.centerIn: parent
-                                    icon: row.modelData.kind === "calc" ? "calculate" : "travel_explore"
+                                    icon: row.modelData.icon || (row.modelData.kind === "calc" ? "calculate" : "travel_explore")
                                     fill: 1
                                     size: 19
                                     color: "white"
@@ -197,6 +224,8 @@ PanelWindow {
                             Label {
                                 Layout.fillWidth: true
                                 text: row.modelData.title
+                                maximumLineCount: 1
+                                elide: Text.ElideRight
                                 font.pixelSize: row.modelData.kind === "calc" ? 17 : 14
                                 font.weight: Font.DemiBold
                             }
@@ -210,7 +239,7 @@ PanelWindow {
                         }
                         Label {
                             visible: row.selected
-                            text: row.modelData.kind === "calc" ? "↵ copy" : "↵ open"
+                            text: row.modelData.hint || (row.modelData.kind === "calc" ? "↵ copy" : "↵ open")
                             font.pixelSize: 12
                             color: Qt.rgba(1, 1, 1, 0.75)
                         }

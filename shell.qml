@@ -58,6 +58,7 @@ ShellRoot {
         function controlCenter(): void { Ui.toggleCC() }
         function notifications(): void { Ui.toggleNC() }
         function launcher(): void { Ui.toggleLauncher() }
+        function clipboard(): void { Ui.openClipboard() }
         function search(query: string): void { Ui.launcherQuery = query; Ui.closeAll(); Ui.launcherOpen = true }
         function menu(): void { Ui.toggleMenu() }
         function island(): void { Ui.islandExpanded = !Ui.islandExpanded }
@@ -76,6 +77,7 @@ ShellRoot {
 
     // Hyprland: hl.dsp.global("aqua:<name>")
     GlobalShortcut { appid: "aqua"; name: "launcher"; description: "Spotlight"; onPressed: Ui.toggleLauncher() }
+    GlobalShortcut { appid: "aqua"; name: "clipboard"; description: "Clipboard history"; onPressed: Ui.openClipboard() }
     GlobalShortcut { appid: "aqua"; name: "controlcenter"; description: "Toggle Control Center"; onPressed: Ui.toggleCC() }
     GlobalShortcut { appid: "aqua"; name: "notifications"; description: "Toggle Notification Center"; onPressed: Ui.toggleNC() }
     GlobalShortcut { appid: "aqua"; name: "island"; description: "Expand/collapse the Dynamic Island"; onPressed: Ui.islandExpanded = !Ui.islandExpanded }

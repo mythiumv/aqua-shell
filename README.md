@@ -42,13 +42,14 @@ everything is QML, with no background daemons besides Quickshell itself.
 | NetworkManager (`nmcli`) | Wi‑Fi in Control Center / Settings |
 | BlueZ | Bluetooth (optional) |
 | Python 3 | lyrics bridge (optional, only for Riff lyrics) |
+| cliphist, wl-clipboard, wtype | clipboard history (Super+V) with auto-paste |
 | Fonts: **Adwaita Sans**, **Material Symbols Rounded**, **Inter** | UI text, icons, lyrics |
 | `nvidia-smi` or an AMD GPU | GPU stat in the menu bar (optional) |
 
 On Arch / CachyOS, roughly:
 
 ```sh
-sudo pacman -S hyprland quickshell pipewire networkmanager bluez python \
+sudo pacman -S hyprland quickshell pipewire networkmanager bluez python cliphist wl-clipboard wtype \
                adwaita-fonts inter-font
 # Material Symbols Rounded: install from Google Fonts or the AUR
 ```
