@@ -148,16 +148,17 @@ function controlLine(requestId, subtype, fields) {
     return JSON.stringify({ type: "control_request", request_id: requestId, request: Object.assign({ subtype: subtype }, fields) });
 }
 
-// Markdown only: no HTML tags, images become their alt text (no remote loads)
+// Markdown only: backslash-escape every "<" and every "[" after "!", so no HTML tag or image
+// (inline or reference-style) can form and nothing is fetched. Escaping beats stripping: no regex to outwit.
 function safeMarkdown(text) {
-    return String(text).replace(/<[^>]*>/g, "").replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1");
+    return String(text).replace(/</g, "\\<").replace(/!\[/g, "!\\[");
 }
 
 function toolSummary(name, input) {
     const i = input || {};
-    const base = p => String(p).split("/").pop();
     if (name === "Bash") return i.command || name;
-    if (["Read", "Write", "Edit", "NotebookEdit"].includes(name) && i.file_path) return base(i.file_path);
+    // full path: a basename would hide where a write really goes
+    if (["Read", "Write", "Edit", "NotebookEdit"].includes(name) && i.file_path) return i.file_path;
     if (["Grep", "Glob"].includes(name) && i.pattern) return i.pattern;
     if (name === "WebFetch" && i.url) return i.url;
     if (name === "WebSearch" && i.query) return i.query;

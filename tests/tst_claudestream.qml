@@ -42,6 +42,9 @@ TestCase {
     function test_allowAlways() { compare(JSON.parse(C.allowLine("r1", {}, { type: "setMode" })).response.response.updatedPermissions, [{ type: "setMode" }]) }
     function test_denyLine() { const r = JSON.parse(C.denyLine("r1", "no")).response; compare(r.request_id, "r1"); compare(r.response, { behavior: "deny", message: "no" }) }
     function test_controlLine() { compare(JSON.parse(C.controlLine("q1", "set_model", { model: "haiku" })), { type: "control_request", request_id: "q1", request: { subtype: "set_model", model: "haiku" } }) }
-    function test_safeMarkdown() { compare(C.safeMarkdown("a <img src=\"http://x\"> ![pic](http://y/z.png) **b**"), "a  pic **b**") }
-    function test_summary() { compare(C.toolSummary("Bash", { command: "ls -la" }), "ls -la"); compare(C.toolSummary("Write", { file_path: "/a/b/fav.txt" }), "fav.txt"); compare(C.toolSummary("Mystery", {}), "Mystery") }
+    // escape instead of strip: no form of image or HTML can survive, whatever the brackets look like
+    function test_safeMarkdown() { compare(C.safeMarkdown("a <img src=\"http://x\"> ![pic](http://y/z.png) **b**"), "a \\<img src=\"http://x\"> !\\[pic](http://y/z.png) **b**") }
+    function test_safeMarkdownRefImage() { compare(C.safeMarkdown("![x][r]\n\n[r]: http://y"), "!\\[x][r]\n\n[r]: http://y") }
+    function test_safeMarkdownEscapedBackslash() { compare(C.safeMarkdown("\\\\![a](u)"), "\\\\!\\[a](u)") }
+    function test_summary() { compare(C.toolSummary("Bash", { command: "ls -la" }), "ls -la"); compare(C.toolSummary("Write", { file_path: "/a/b/fav.txt" }), "/a/b/fav.txt"); compare(C.toolSummary("Mystery", {}), "Mystery") }
 }
