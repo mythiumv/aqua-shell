@@ -19,14 +19,17 @@ everything is QML, with no background daemons besides Quickshell itself.
 ## Features
 
 - **Menu bar**: workspaces, focused app name, system tray, clock, and optional CPU / GPU / RAM /
-  temperature / network stats (polled only while shown).
+  temperature / network stats (polled only while shown), and a Claude button that opens
+  `claude` in your terminal.
 - **Dynamic Island**: now-playing (art + bars), volume indicator, notification peek, and an
   expanded media player. With [Riff](https://github.com/rootscripts/riff) it also shows
   **word-synced lyrics**. See [Lyrics](#lyrics-from-riff).
 - **Dock**: pinned and running apps, magnification, autohide, iOS-style jiggle-to-remove.
 - **Control Center**: Wi‑Fi, Bluetooth, sound, Do Not Disturb, keep-awake and media.
 - **Notifications**: banners and a Notification Center, with per-app muting.
-- **Spotlight** launcher with web search fallback.
+- **Spotlight** launcher: apps, open windows, calculator, unit and hex/binary conversion
+  (`5 km to mi`, `255 to hex`), clipboard history (`clip`, or **Super+V**, pastes straight into the
+  focused app), `>` commands (`> lock`, `> dnd`, `> shut down`…) and web search fallback.
 - **Lock screen** (PAM, your normal login password) with idle lock and lock-before-sleep.
 - **System Settings** app: appearance, menu bar, island, dock, notifications, sound, network,
   wallpaper, keyboard, lock and **Fun**: Liquid island, Party island, Classic Mac (1-bit),

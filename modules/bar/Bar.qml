@@ -90,6 +90,10 @@ PanelWindow {
                 onScrolled: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))
             }
             BarButton {
+                Icon { icon: "smart_toy"; size: 18 }
+                onClicked: Quickshell.execDetached({ command: [Config.terminal, "claude"], workingDirectory: Quickshell.env("HOME") })
+            }
+            BarButton {
                 active: Ui.ccOpen
                 Icon { icon: "toggle_on"; size: 20 }
                 onClicked: Ui.toggleCC()
