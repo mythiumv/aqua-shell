@@ -34,11 +34,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/":
             return self.reply(404)
-        if self.headers.get("X-Aqua-Lyrics") != "1":
+        port = self.server.server_address[1]
+        # DNS rebinding: a hostile domain pointed at 127.0.0.1 still sends its own Host
+        if self.headers.get("Host") not in (f"127.0.0.1:{port}", f"localhost:{port}") \
+                or self.headers.get("X-Aqua-Lyrics") != "1":
             return self.reply(403)
         try:
             n = int(self.headers.get("Content-Length", "0"))
         except ValueError:
+            return self.reply(400)
+        if n < 0:
             return self.reply(400)
         if n > MAX_BODY:
             return self.reply(413)

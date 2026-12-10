@@ -85,6 +85,30 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual(self.req(None, raw=b"{nope")[0], 400)
         self.assertEqual(self.req({"type": "weird"})[0], 400)
 
+    def raw(self, headers, body=b"{}"):
+        import http.client
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=2)
+        c.putrequest("POST", "/", skip_host=True)
+        for k, v in headers.items():
+            c.putheader(k, v)
+        c.endheaders()
+        c.send(body)
+        code = c.getresponse().status
+        c.close()
+        return code
+
+    def test_rebound_host_403(self):
+        # DNS rebinding: an attacker's domain resolving to 127.0.0.1 keeps its own Host
+        h = {"Host": f"evil.example:{self.port}", "X-Aqua-Lyrics": "1", "Content-Length": "16"}
+        self.assertEqual(self.raw(h, b'{"type":"clear"}'), 403)
+        for host in (f"127.0.0.1:{self.port}", f"localhost:{self.port}"):
+            h["Host"] = host
+            self.assertEqual(self.raw(h, b'{"type":"clear"}'), 204)
+
+    def test_negative_length_400(self):
+        h = {"Host": f"127.0.0.1:{self.port}", "X-Aqua-Lyrics": "1", "Content-Length": "-1"}
+        self.assertEqual(self.raw(h, b""), 400)
+
     def test_other_path_404(self):
         self.assertEqual(self.req(self.sheet, path="/x")[0], 404)
 

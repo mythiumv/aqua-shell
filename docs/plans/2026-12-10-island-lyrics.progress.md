@@ -20,3 +20,4 @@ Final: minor (deferred): Riff's +0.25 s look-ahead for custom (user-edited) lyri
 Final: minor (deferred): bridge reads Content-Length as-is; a negative value from a local client would hang that one request.
 Followup: Ruling: line-only lyrics now get estimated word timings (trimmed port of Riff's buildEstimatedWordParts, no punctuation pauses) — user wants Riff-like word sync; spec's 'whole line lights at once' call reversed — cost if wrong: estimated words can drift from the vocals within a line, same as in Riff.
 Task 6: complete (user verified live in Riff, incl. estimated word sync)
+Followup: fixed bridge DNS rebinding (Host must be 127.0.0.1/localhost:port) and negative Content-Length (400) — test_rebound_host_403, test_negative_length_400 RED→GREEN, bridge suite green; removes the deferred Content-Length minor.
