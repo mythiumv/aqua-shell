@@ -27,7 +27,11 @@ Singleton {
     function toggleLauncher() { const o = !launcherOpen; closeAll(); launcherOpen = o }
     // Spotlight in clipboard mode; Launcher picks up launcherQuery even when already open
     function openClipboard() { if (!launcherOpen) { closeAll(); launcherOpen = true; } launcherQuery = "clip "; }
-    function toggleClaude() { claudeOpen = !claudeOpen }
+    // popped out and showing: bring the window forward instead of closing it
+    function toggleClaude() {
+        if (claudeOpen && claudePopped) Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.focus({ window = "title:^Aqua Claude$" })']);
+        else claudeOpen = !claudeOpen;
+    }
     function toggleMenu() { const o = !menuOpen; closeAll(); menuOpen = o }
     function openSettings(page) { closeAll(); if (page) settingsPage = page; settingsOpen = true }
     function lock() { closeAll(); confirm = ""; locked = true }

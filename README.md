@@ -19,8 +19,13 @@ everything is QML, with no background daemons besides Quickshell itself.
 ## Features
 
 - **Menu bar**: workspaces, focused app name, system tray, clock, and optional CPU / GPU / RAM /
-  temperature / network stats (polled only while shown), and a Claude button that opens
-  `claude` in your terminal.
+  temperature / network stats (polled only while shown).
+- **Claude panel** (starburst in the menu bar): Claude Code in a frosted side panel that unrolls
+  from the bar, or popped out into a real tiled window. Saved sessions in a sidebar (terminal ones
+  too), streaming Markdown replies, tool cards, permission / question / plan cards, model and
+  permission-mode pickers. It keeps working while collapsed: the logo spins, then pulses and posts a
+  notification when Claude finishes or needs you. Runs the real `claude` binary, so skills, plugins,
+  MCP servers and memory all apply.
 - **Dynamic Island**: now-playing (art + bars), volume indicator, notification peek, and an
   expanded media player. With [Riff](https://github.com/rootscripts/riff) it also shows
   **word-synced lyrics**. See [Lyrics](#lyrics-from-riff).
@@ -46,6 +51,7 @@ everything is QML, with no background daemons besides Quickshell itself.
 | BlueZ | Bluetooth (optional) |
 | Python 3 | lyrics bridge (optional, only for Riff lyrics) |
 | cliphist, wl-clipboard, wtype | clipboard history (Super+V) with auto-paste |
+| Claude Code (`claude` in PATH), libnotify (`notify-send`) | Claude panel (optional) |
 | Fonts: **Adwaita Sans**, **Material Symbols Rounded**, **Inter** | UI text, icons, lyrics |
 | `nvidia-smi` or an AMD GPU | GPU stat in the menu bar (optional) |
 

@@ -45,6 +45,10 @@ ShellRoot {
 
     Lock {}
     ClaudePanel {}
+    LazyLoader {
+        active: Ui.claudeOpen && Ui.claudePopped
+        ClaudeWindow {}
+    }
 
     LazyLoader {
         active: Ui.settingsOpen

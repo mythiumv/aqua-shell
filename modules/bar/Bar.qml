@@ -91,7 +91,24 @@ PanelWindow {
             }
             BarButton {
                 active: Ui.claudeOpen
-                Image { source: "../../assets/claude.svg"; sourceSize: Qt.size(16, 16) }
+                // spins while Claude works, pulses when it needs you or finished while collapsed
+                Image {
+                    id: claudeLogo
+                    source: "../../assets/claude.svg"
+                    sourceSize: Qt.size(16, 16)
+                    NumberAnimation on rotation {
+                        running: Claude.state.busy && !Claude.attention
+                        from: 0; to: 360; duration: 2400; loops: Animation.Infinite
+                        onRunningChanged: if (!running) claudeLogo.rotation = 0
+                    }
+                    SequentialAnimation on scale {
+                        running: Claude.attention
+                        loops: Animation.Infinite
+                        onRunningChanged: if (!running) claudeLogo.scale = 1
+                        NumberAnimation { to: 1.3; duration: 420; easing.type: Easing.OutCubic }
+                        NumberAnimation { to: 1; duration: 520; easing.type: Easing.InOutCubic }
+                    }
+                }
                 onClicked: Ui.toggleClaude()
             }
             BarButton {
