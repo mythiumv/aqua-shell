@@ -71,7 +71,13 @@ TestCase {
     function test_noHtmlAcrossBlankLine() { compare(rendered("`a\n\n<b>x</b>\n\n`"), "`a\u2029<b>x</b>\u2029`") }
     function test_suggestionLabelSetMode() { compare(C.suggestionLabel({ type: "setMode", mode: "acceptEdits", destination: "session" }), "Allow all edits this session") }
     function test_suggestionLabelRules() { compare(C.suggestionLabel({ type: "addRules", rules: [{ toolName: "Bash", ruleContent: "ls:*" }], behavior: "allow", destination: "projectSettings" }), "Always allow Bash(ls:*) in this project") }
-    function test_suggestionLabelUnknown() { compare(C.suggestionLabel({ type: "weird" }), "Always allow") }
+    function test_suggestionLabelUnknown() { compare(C.suggestionLabel({ type: "weird" }), ""); compare(C.suggestionLabel(undefined), "") }
+    function test_suggestionLabelUndescribed() {
+        compare(C.suggestionLabel({ type: "addDirectories", directories: ["/"], destination: "session" }), "");
+        compare(C.suggestionLabel({ type: "addRules", rules: [{ toolName: "Bash" }], behavior: "deny", destination: "session" }), "");
+        compare(C.suggestionLabel({ type: "addRules", rules: [{ toolName: "Bash" }], behavior: "allow", destination: "elsewhere" }), "");
+        compare(C.suggestionLabel({ type: "setMode", mode: "bypassPermissions", destination: "session" }), "");
+    }
     function test_queuedTurnStaysBusy() { let s = C.addUser(C.addUser(C.initial(), "a"), "b"); s = C.reduce(s, { type: "result", subtype: "success" }); compare(s.busy, true); s = C.reduce(s, { type: "result", subtype: "success" }); compare(s.busy, false) }
     function test_interruptClearsQueue() { let s = C.addUser(C.addUser(C.initial(), "a"), "b"); s = C.reduce(s, { type: "result", subtype: "error_during_execution" }); compare(s.busy, false) }
     function test_isErrorShown() { const s = C.reduce(C.addUser(C.initial(), "x"), { type: "result", subtype: "success", is_error: true, result: "API Error: overloaded" }); compare(s.error, "API Error: overloaded") }

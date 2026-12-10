@@ -227,15 +227,17 @@ function toolSummary(name, input) {
     return name;
 }
 
-// What "Always allow" would really do, in words (a setMode suggestion switches the whole session)
+// What "Always allow" would really do, in words; "" when we can't say exactly (the card then hides
+// the button, so the user can never approve something the label doesn't describe)
 function suggestionLabel(sug) {
-    if (!sug) return "Always allow";
-    if (sug.type === "setMode") return sug.mode === "acceptEdits" ? "Allow all edits this session" : "Switch to " + sug.mode + " mode";
-    if (sug.type === "addRules" && Array.isArray(sug.rules) && sug.rules.length) {
-        const where = { projectSettings: " in this project", localSettings: " in this project (local)", userSettings: " everywhere", session: " this session" }[sug.destination] || "";
+    if (!sug) return "";
+    if (sug.type === "setMode" && sug.destination === "session")
+        return { acceptEdits: "Allow all edits this session", plan: "Switch to plan mode", default: "Switch to ask mode" }[sug.mode] || "";
+    const where = { projectSettings: " in this project", localSettings: " in this project (local)", userSettings: " everywhere", session: " this session" }[sug.destination];
+    if (sug.type === "addRules" && sug.behavior === "allow" && where && Array.isArray(sug.rules) && sug.rules.length
+            && sug.rules.every(r => r && typeof r.toolName === "string"))
         return "Always allow " + sug.rules.map(r => r.toolName + (r.ruleContent ? "(" + r.ruleContent + ")" : "")).join(", ") + where;
-    }
-    return "Always allow";
+    return "";
 }
 
 // What a permission request will actually do, capped at 30 lines (plain text)

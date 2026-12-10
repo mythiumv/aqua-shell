@@ -70,7 +70,7 @@ Rectangle {
             spacing: 8
             CardButton { id: allowBtn; text: "Allow once"; tint: Theme.accent; onClicked: Claude.allow(root.req.requestId, root.req.input, null) }
             CardButton {
-                visible: root.req.suggestions.length > 0
+                visible: text !== ""
                 text: C.suggestionLabel(root.req.suggestions[0])
                 onClicked: Claude.allow(root.req.requestId, root.req.input, root.req.suggestions[0])
             }
