@@ -4,6 +4,18 @@ A desktop shell for [Hyprland](https://hyprland.org), built with [Quickshell](ht
 It has the macOS Sequoia / iOS 18 frosted look and HyperOS‑style spring motion, and it's light:
 everything is QML, with no background daemons besides Quickshell itself.
 
+![Aqua desktop: menu bar, Dynamic Island with synced lyrics, dock](docs/screenshots/desktop.png)
+
+| Dynamic Island + lyrics | Control Center | Notification Center |
+|:---:|:---:|:---:|
+| ![Island](docs/screenshots/island.png) | ![Control Center](docs/screenshots/controlcenter.png) | ![Notification Center](docs/screenshots/notifications.png) |
+
+| Spotlight | Dock |
+|:---:|:---:|
+| ![Spotlight](docs/screenshots/spotlight.png) | ![Dock](docs/screenshots/dock.png) |
+
+![System Settings](docs/screenshots/settings.png)
+
 ## Features
 
 - **Menu bar**: workspaces, focused app name, system tray, clock, and optional CPU / GPU / RAM /
@@ -112,7 +124,7 @@ widgets/         shared controls and physics (SpringValue, Spring, Wiggle, …)
 shaders/         goo (Liquid island), classic (1-bit), motion blur; .qsb are compiled
 extras/          Riff plugin + theme
 tests/           lyrics tests
-docs/            design specs and plans
+docs/            design specs, plans and README screenshots
 ```
 
 ## Tests
