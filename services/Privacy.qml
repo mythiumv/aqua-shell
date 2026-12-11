@@ -1,0 +1,41 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import "island.js" as I
+
+// Privacy indicator state: who has a microphone open (PipeWire via pactl), screen sharing
+// (Hyprland screencast events) and Aqua's own screen recording.
+Singleton {
+    id: root
+    property var micApps: []
+    readonly property bool mic: micApps.length > 0
+    property bool screencast: false
+    readonly property bool screen: screencast || Recorder.recording
+
+    // live stream of PipeWire changes; any source-output change re-reads the list
+    Process {
+        running: true
+        command: ["pactl", "subscribe"]
+        stdout: SplitParser { onRead: line => { if (line.indexOf("source-output") >= 0) debounce.restart() } }
+    }
+    Timer { id: debounce; interval: 200; onTriggered: query.running = true }
+    Process {
+        id: query
+        running: true
+        command: ["sh", "-c", 'printf "[%s,%s]" "$(pactl -f json list source-outputs)" "$(pactl -f json list sources)"']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { const j = JSON.parse(text); root.micApps = I.micApps(j[0], j[1]); }
+                catch (e) { root.micApps = []; }
+            }
+        }
+    }
+
+    Connections {
+        target: Hyprland
+        // screencast>>STATE,OWNER — STATE 1 = started, 0 = stopped
+        function onRawEvent(e) { if (e.name === "screencast") root.screencast = e.data.split(",")[0] === "1" }
+    }
+}

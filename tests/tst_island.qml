@@ -42,6 +42,7 @@ TestCase {
                       { source: 55, properties: {} }];
         compare(I.micApps(outs, sources), ["equibop", "An app"]);
         compare(I.micApps([], sources), []);
+        compare(I.micApps([{ source: 55, corked: true, properties: { "application.name": "obs" } }], sources), []);
         compare(I.micApps(null, null), []);
     }
 }

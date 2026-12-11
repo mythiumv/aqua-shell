@@ -45,7 +45,7 @@ function micApps(outputs, sources) {
     const out = [];
     for (const o of outputs) {
         const src = names[o.source];
-        if (src === undefined || src.endsWith(".monitor")) continue;
+        if (src === undefined || src.endsWith(".monitor") || o.corked) continue;
         const app = (o.properties && o.properties["application.name"]) || "An app";
         if (out.indexOf(app) < 0) out.push(app);
     }

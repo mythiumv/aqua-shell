@@ -43,6 +43,10 @@ PanelWindow {
 
     onModeChanged: if (!Media.active) Ui.islandExpanded = false
 
+    // privacy dot: green = microphone, orange = screen shared / recorded; hidden in transient and expanded modes
+    readonly property bool dot: o.islandPrivacy && (Privacy.mic || Privacy.screen) && (mode === "idle" || mode === "media" || mode === "timer")
+    readonly property int dotRoom: dot ? 14 : 0
+
     Timer { id: osdTimer; interval: 1600 }
     Timer { id: peekTimer; interval: 2800 }
     Timer { id: collapseTimer; interval: 700; onTriggered: Ui.islandExpanded = false }
@@ -157,7 +161,7 @@ PanelWindow {
         y: 3
         readonly property bool hovered: hover.hovered
         readonly property int grow: hovered && (win.mode === "idle" || win.mode === "media") ? 8 : 0
-        readonly property real tw: win.sizes[win.mode].w + grow
+        readonly property real tw: win.sizes[win.mode].w + grow + win.dotRoom
         readonly property real th: win.sizes[win.mode].h + grow / 4
         // morphs between states with the spring; Liquid mode adds jelly on top
         // physics springs (velocity carries through interruptions, e.g. OSD during a morph)
@@ -216,12 +220,24 @@ PanelWindow {
             }
             EqBars {
                 anchors.right: parent.right
-                anchors.rightMargin: 12
+                anchors.rightMargin: 12 + win.dotRoom
                 anchors.verticalCenter: parent.verticalCenter
                 barHeight: 12
                 color: Theme.green
                 playing: Media.playing
             }
+        }
+
+        Rectangle {
+            anchors.right: parent.right
+            anchors.rightMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            width: 7; height: 7; radius: 3.5
+            color: Privacy.screen ? Theme.orange : Theme.green
+            opacity: win.dot ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+            Behavior on color { ColorAnimation { duration: Theme.durFade } }
         }
 
         // ── timer: progress ring left, time right; hover swaps the label for pause / cancel ──
@@ -270,7 +286,7 @@ PanelWindow {
             }
             Label {
                 anchors.right: parent.right
-                anchors.rightMargin: 12
+                anchors.rightMargin: 12 + win.dotRoom
                 anchors.verticalCenter: parent.verticalCenter
                 text: Countdown.label
                 color: Countdown.paused ? Theme.textDim : Theme.orange
