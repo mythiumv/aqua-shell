@@ -23,6 +23,26 @@ TestCase {
     function test_moveBack() { compare(CC.ccMove(["a", "b", "c"], "c", 0), ["c", "a", "b"]) }
     function test_moveSame() { compare(CC.ccMove(["a", "b", "c"], "b", 1), ["a", "b", "c"]) }
     function test_moveUnknown() { compare(CC.ccMove(["a", "b"], "z", 0), ["a", "b"]) }
+    // a drag target must be stable: dropping again at the same spot changes nothing (no flip-flop)
+    function test_targetStable() {
+        const orders = [["connectivity", "focus", "awake", "record", "power", "sound", "media"],
+                        ["sound", "focus", "connectivity", "power", "media", "awake", "record"],
+                        ["focus", "media", "awake", "connectivity", "sound", "record", "power"]];
+        for (const ids of orders)
+            for (const id of ids)
+                for (let x = -20; x <= 330; x += 6)
+                    for (let y = -20; y <= 480; y += 6) {
+                        const once = CC.ccTarget(ids, ids, id, x, y, 312, 10);
+                        const twice = CC.ccTarget(once, once, id, x, y, 312, 10);
+                        if (JSON.stringify(once) !== JSON.stringify(twice))
+                            fail(id + " at " + x + "," + y + " flips: " + once + " → " + twice);
+                    }
+    }
+    function test_targetMoves() { compare(CC.ccTarget(["focus", "awake", "sound"], ["focus", "awake", "sound"], "focus", 236, 37, 312, 10), ["awake", "focus", "sound"]) }
+    function test_targetHiddenMedia() {
+        // media hidden (nothing playing): indices come from the full list, media keeps its place
+        compare(CC.ccTarget(["focus", "media", "awake"], ["focus", "awake"], "awake", 75, 37, 312, 10), ["awake", "focus", "media"])
+    }
     function test_recAuto() {
         compare(CC.recArgs(rec, "/v/a.mp4"), ["-w", "screen", "-s", "1920x1080", "-f", "60", "-k", "av1", "-fm", "cfr",
             "-a", "default_output", "-bm", "qp", "-q", "very_high", "-o", "/v/a.mp4"])

@@ -53,3 +53,23 @@ function recArgs(s, file) {
         .concat(s.recAutoBitrate === false ? ["-bm", "cbr", "-q", String(kbps)] : ["-bm", "qp", "-q", "very_high"])
         .concat(["-o", file]);
 }
+
+function nearest(slots, cx, cy) {
+    let best = null, bd = Infinity;
+    for (const s of slots) {
+        const d = Math.hypot(s.x + s.w / 2 - cx, s.y + s.h / 2 - cy);
+        if (d < bd) { bd = d; best = s; }
+    }
+    return best;
+}
+
+// Where a dragged tile (centre cx, cy) goes. `ids` is the full saved order, `shown` the tiles on
+// screen (media hides when nothing plays). A move only counts if, laid out again, the tile's new
+// slot is the one nearest the pointer: otherwise mixed tile sizes make it flip back and forth.
+function ccTarget(ids, shown, id, cx, cy, width, gap) {
+    const t = nearest(ccLayout(shown, width, gap), cx, cy);
+    if (!t || t.id === id) return ids;
+    const next = ccMove(ids, id, ids.indexOf(t.id));
+    const again = nearest(ccLayout(next.filter(i => shown.indexOf(i) >= 0), width, gap), cx, cy);
+    return again && again.id === id ? next : ids;
+}

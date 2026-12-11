@@ -20,10 +20,16 @@ AnimatedPanel {
 
     // Edit mode: tiles jiggle, drag to reorder, − removes, + adds back. Tiles never fire while editing.
     property bool editing: false
-    Connections { target: Ui; function onCcOpenChanged() { if (!Ui.ccOpen) win.editing = false } }
+    Connections { target: Ui; function onCcOpenChanged() {
+        if (Ui.ccOpen) return;
+        win.editing = false;
+        if (win.dragOrder) { Config.o.ccTiles = win.dragOrder; win.dragOrder = null; }   // closed mid-drag: keep what was shown
+    } }
 
     readonly property var names: ({ connectivity: "Network", focus: "Focus", awake: "Keep Awake", record: "Screen Record", power: "Shut Down", sound: "Sound", media: "Now Playing" })
-    readonly property var ids: CC.clean(Config.o.ccTiles)
+    readonly property var saved: CC.clean(Config.o.ccTiles)
+    property var dragOrder: null   // live order while dragging; saved once on release
+    readonly property var ids: dragOrder ?? saved
     readonly property var shown: ids.filter(id => id !== "media" || editing || !!Media.active)
     readonly property var slots: CC.ccLayout(shown, 312, 10)
     readonly property var hidden: Object.keys(CC.SIZES).filter(id => ids.indexOf(id) < 0)
@@ -57,6 +63,10 @@ AnimatedPanel {
                         property bool held: false
                         property point grab
                         property point pointer
+                        function drop() {
+                            held = false;
+                            if (win.dragOrder) { Config.o.ccTiles = win.dragOrder; win.dragOrder = null; }
+                        }
                         visible: !!slot
                         z: held ? 100 : 0
                         x: slot?.x ?? 0
@@ -95,17 +105,13 @@ AnimatedPanel {
                                 onPositionChanged: m => {
                                     if (!tile.held) return;
                                     tile.pointer = mapToItem(area, m.x, m.y);
+                                    // outside the tiles: keep the order, the tile springs back on release
+                                    if (tile.pointer.x < 0 || tile.pointer.y < 0 || tile.pointer.x > area.width || tile.pointer.y > area.height) return;
                                     const cx = tile.pointer.x - tile.grab.x + tile.width / 2, cy = tile.pointer.y - tile.grab.y + tile.height / 2;
-                                    let best = null, bd = Infinity;
-                                    for (const s of win.slots) {
-                                        const d = Math.hypot(s.x + s.w / 2 - cx, s.y + s.h / 2 - cy);
-                                        if (d < bd) { bd = d; best = s; }
-                                    }
-                                    if (best && best.id !== tile.modelData)
-                                        Config.o.ccTiles = CC.ccMove(win.ids, tile.modelData, win.ids.indexOf(best.id));
+                                    win.dragOrder = CC.ccTarget(win.ids, win.shown, tile.modelData, cx, cy, 312, 10);
                                 }
-                                onReleased: tile.held = false
-                                onCanceled: tile.held = false
+                                onReleased: tile.drop()
+                                onCanceled: tile.drop()
                             }
 
                             // − badge
@@ -120,7 +126,7 @@ AnimatedPanel {
                                 MouseArea {
                                     anchors.fill: parent
                                     anchors.margins: -4
-                                    onClicked: Config.o.ccTiles = win.ids.filter(i => i !== tile.modelData)
+                                    onClicked: Config.o.ccTiles = win.saved.filter(i => i !== tile.modelData)
                                 }
                             }
                         }
@@ -149,7 +155,7 @@ AnimatedPanel {
                             font.pixelSize: 12
                             font.weight: Font.DemiBold
                         }
-                        MouseArea { id: chipMa; anchors.fill: parent; hoverEnabled: true; onClicked: Config.o.ccTiles = win.ids.concat([chip.modelData]) }
+                        MouseArea { id: chipMa; anchors.fill: parent; hoverEnabled: true; onClicked: Config.o.ccTiles = win.saved.concat([chip.modelData]) }
                     }
                 }
             }
@@ -246,8 +252,7 @@ AnimatedPanel {
             status: Recorder.recording ? "Recording…" : Recorder.available ? "Off" : "Not installed"
             on: Recorder.recording
             onColor: Theme.red
-            // close first so the Control Center isn't in the recording
-            onToggled: { if (!Recorder.recording) Ui.ccOpen = false; Recorder.toggle(); }
+            onToggled: Recorder.toggle()
         }
     }
     Component {

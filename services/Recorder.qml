@@ -15,10 +15,19 @@ Singleton {
     property bool _stopping: false
     property string _lastErr: ""
 
-    function toggle() { recording ? stop() : start() }
+    function toggle() { recording || launch.running ? stop() : start() }
 
+    // not found at startup (installed since?): check again and start if it's there now
+    property bool _startAfterCheck: false
     function start() {
-        if (!available) { check.running = true; return; }
+        if (recording || launch.running) return;
+        if (!available) { _startAfterCheck = true; check.running = true; return; }
+        Ui.ccOpen = false;   // let the Control Center finish closing so it isn't in the first frames
+        launch.restart();
+    }
+    Timer { id: launch; interval: Theme.durExit + 80; onTriggered: root._launch() }
+
+    function _launch() {
         const stamp = Qt.formatDateTime(new Date(), "yyyy-MM-dd HH.mm.ss");
         const dir = Quickshell.env("HOME") + "/Videos";
         file = dir + "/Recording " + stamp + ".mp4";
@@ -29,7 +38,8 @@ Singleton {
     }
 
     function stop() {
-        if (!recording) return;
+        if (launch.running) { launch.stop(); return; }
+        if (!recording || _stopping) return;
         _stopping = true;
         proc.signal(2);
     }
@@ -40,14 +50,20 @@ Singleton {
     Process {
         id: check
         command: ["sh", "-c", "command -v gpu-screen-recorder"]
-        onExited: code => root.available = code === 0
+        onExited: code => {
+            root.available = code === 0;
+            if (!root._startAfterCheck) return;
+            root._startAfterCheck = false;
+            if (root.available) root.start();
+            else root._notify("Screen recording unavailable", "Install gpu-screen-recorder: sudo pacman -S gpu-screen-recorder");
+        }
     }
 
     Process {
         id: proc
         stderr: SplitParser { onRead: line => { if (line.trim()) root._lastErr = line.trim() } }
         onExited: code => {
-            if (root._stopping && code === 0) root._notify("Recording saved", root.file);
+            if (code === 0) root._notify("Recording saved", root.file);
             else root._notify("Recording failed", root._lastErr || ("gpu-screen-recorder exited with code " + code));
             root._stopping = false;
         }
