@@ -28,6 +28,12 @@ ColumnLayout {
             icon: "vibration"; iconColor: "#ff375f"
             SToggle { checked: page.o.funJiggle; onToggled: v => page.o.funJiggle = v }
         }
+        SRow {
+            title: "Squash & stretch"
+            subtitle: "Panels land like jelly: they flatten wide, spring tall, then settle"
+            icon: "compress"; iconColor: "#30d158"
+            SToggle { checked: page.o.funSquash; onToggled: v => page.o.funSquash = v }
+        }
     }
     SGroup {
         title: "Dynamic Island"
@@ -78,6 +84,21 @@ ColumnLayout {
             subtitle: "Soft click sounds when typing in Spotlight, the lock screen and Settings"
             icon: "keyboard"; iconColor: "#8e8e93"
             SToggle { checked: page.o.funKeySounds; onToggled: v => page.o.funKeySounds = v }
+        }
+    }
+    SGroup {
+        title: "Looks"
+        SRow {
+            title: "Rim glow"
+            subtitle: "A soft halo in your accent colour around glass panels"
+            icon: "flare"; iconColor: "#64d2ff"
+            SToggle { checked: page.o.funRimGlow; onToggled: v => page.o.funRimGlow = v }
+        }
+        SRow {
+            title: "CRT"
+            subtitle: "Scanlines, a vignette and a faint flicker over the whole screen, like an old tube monitor"
+            icon: "tv"; iconColor: "#bf5af2"
+            SToggle { checked: page.o.funCrt; onToggled: v => page.o.funCrt = v }
         }
     }
 }

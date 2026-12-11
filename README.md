@@ -37,6 +37,12 @@ everything is QML, with no background daemons besides Quickshell itself.
   **word-synced lyrics**. See [Lyrics](#lyrics-from-riff).
   Also a **timer** (type `timer 10m` in Spotlight), a **privacy dot** (green: microphone in use,
   orange: screen shared or recorded) and an optional rounded **cut-out** in the menu bar around it.
+- **Wallpapers from Wallhaven** (Settings → Wallpaper): search, top, latest or random; click to download
+  and set. Safe-for-work by default; an optional API key adds Sketchy/NSFW. Plus a time-of-day tint and a
+  slow drift.
+- **Menu bar items**: switch any icon off (Network, Sound, Tide, Control Center, recording dot, tray),
+  and hide single tray apps.
+- **Fun → Squash & stretch, Rim glow, CRT**.
 - **Mission Control** (Super+Tab): every window on the desktop spread out as a live picture, desktops
   along the top; click to go, drag a window onto a desktop to move it.
 - **Window menu**: click the app name in the menu bar to float, full-screen, pin, move or close the window.

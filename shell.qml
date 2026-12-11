@@ -18,6 +18,7 @@ import qs.modules.lock
 import qs.modules.settings
 import qs.modules.claude
 import qs.modules.mission
+import qs.modules.crt
 import qs.config
 
 ShellRoot {
@@ -40,6 +41,7 @@ ShellRoot {
             NotificationPopups { screen: scope.modelData }
             Launcher { screen: scope.modelData }
             MissionControl { screen: scope.modelData }
+            Crt { screen: scope.modelData }
             About { screen: scope.modelData }
             ConfirmDialog { screen: scope.modelData }
 

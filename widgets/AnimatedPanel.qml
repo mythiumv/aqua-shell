@@ -63,7 +63,30 @@ PanelWindow {
         transformOrigin: win.origin
         scale: win.open ? 1 : Theme.popFrom
         opacity: win.open ? 1 : 0
-        transform: Translate {
+        // Fun → Squash & stretch: flattens wide as it lands, springs tall, then settles
+        SequentialAnimation {
+            id: squash
+            NumberAnimation { target: squashS; properties: "xScale"; to: 1.1; duration: Theme.durSpring * 0.22; easing.type: Easing.OutQuad }
+            ParallelAnimation {
+                NumberAnimation { target: squashS; property: "xScale"; to: 0.95; duration: Theme.durSpring * 0.3; easing.type: Easing.InOutSine }
+                NumberAnimation { target: squashS; property: "yScale"; to: 1.06; duration: Theme.durSpring * 0.3; easing.type: Easing.InOutSine }
+            }
+            ParallelAnimation {
+                NumberAnimation { target: squashS; property: "xScale"; to: 1; duration: Theme.durSpring * 0.48; easing.type: Easing.OutBack }
+                NumberAnimation { target: squashS; property: "yScale"; to: 1; duration: Theme.durSpring * 0.48; easing.type: Easing.OutBack }
+            }
+        }
+        Connections {
+            target: win
+            function onOpenChanged() {
+                if (win.open && Config.o.funSquash) { squashS.xScale = 1; squashS.yScale = 0.88; squash.restart(); }
+            }
+        }
+        transform: [Scale {
+            id: squashS
+            origin.x: body.width * (win.origin % 3) / 2
+            origin.y: body.height * Math.floor(win.origin / 3) / 2
+        }, Translate {
             id: slide
             x: win.open ? 0 : win.slideX
             Behavior on x {
@@ -73,7 +96,7 @@ PanelWindow {
                     easing.overshoot: 1.1
                 }
             }
-        }
+        }]
         Behavior on scale {
             NumberAnimation {
                 duration: win.open ? Theme.durSpring : Theme.durExit

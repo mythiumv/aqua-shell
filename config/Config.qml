@@ -126,6 +126,9 @@ Singleton {
             property bool funRainbow: false
             property bool funParallax: false
             property bool funPartyIsland: false
+            property bool funSquash: false
+            property bool funRimGlow: false
+            property bool funCrt: false
             property int funBlurVariant: 0
         }
     }
