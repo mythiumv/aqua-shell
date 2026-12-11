@@ -17,6 +17,7 @@ import qs.modules.dock
 import qs.modules.lock
 import qs.modules.settings
 import qs.modules.claude
+import qs.modules.mission
 import qs.config
 
 ShellRoot {
@@ -36,6 +37,7 @@ ShellRoot {
             ShellMenu { screen: scope.modelData; grabWith: [bar] }
             NotificationPopups { screen: scope.modelData }
             Launcher { screen: scope.modelData }
+            MissionControl { screen: scope.modelData }
             About { screen: scope.modelData }
             ConfirmDialog { screen: scope.modelData }
 
@@ -84,6 +86,7 @@ ShellRoot {
     }
 
     // Hyprland: hl.dsp.global("aqua:<name>")
+    GlobalShortcut { appid: "aqua"; name: "missionControl"; description: "Mission Control"; onPressed: Ui.toggleMission() }
     GlobalShortcut { appid: "aqua"; name: "launcher"; description: "Spotlight"; onPressed: Ui.toggleLauncher() }
     GlobalShortcut { appid: "aqua"; name: "clipboard"; description: "Clipboard history"; onPressed: Ui.openClipboard() }
     GlobalShortcut { appid: "aqua"; name: "claude"; description: "Claude panel"; onPressed: Ui.toggleClaude() }
