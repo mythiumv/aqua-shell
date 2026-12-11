@@ -23,7 +23,7 @@ everything is QML, with no background daemons besides Quickshell itself.
 - **Screen recording** from the Control Center (red dot in the menu bar while recording, click to
   stop). Resolution, frame rate, codec (H.264 / H.265 / AV1) and automatic or manual bitrate in
   Settings → Screen Recording; files go to `~/Videos`. Shutting down from Aqua saves a running recording first; restarting Aqua (or saving one of its QML files, which hot-reloads it) mid-recording loses it.
-- **Claude panel** (starburst in the menu bar): Claude Code in a frosted side panel that unrolls
+- **Tide** (starburst in the menu bar): Claude Code in a frosted side panel that unrolls
   from the bar, or popped out into a real tiled window. Saved sessions in a sidebar (terminal ones
   too), streaming Markdown replies, tool cards, permission / question / plan cards, model and
   permission-mode pickers. It keeps working while collapsed: the logo spins, then pulses and posts a
@@ -54,7 +54,7 @@ everything is QML, with no background daemons besides Quickshell itself.
 | BlueZ | Bluetooth (optional) |
 | Python 3 | lyrics bridge (optional, only for Riff lyrics) |
 | cliphist, wl-clipboard, wtype | clipboard history (Super+V) with auto-paste |
-| Claude Code (`claude` in PATH), libnotify (`notify-send`) | Claude panel (optional) |
+| Claude Code (`claude` in PATH), libnotify (`notify-send`) | Tide, the Claude panel (optional) |
 | gpu-screen-recorder | screen recording (optional) |
 | Fonts: **Adwaita Sans**, **Material Symbols Rounded**, **Inter** | UI text, icons, lyrics |
 | `nvidia-smi` or an AMD GPU | GPU stat in the menu bar (optional) |

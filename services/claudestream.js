@@ -289,3 +289,14 @@ function paragraphs(md) {
     if (cur.length) out.push(cur.join("\n"));
     return out;
 }
+
+// Smooth writing: how much of `text` to show next frame, given `shown` characters now. A few per
+// frame, faster when far behind (catches up in ~10 frames), never splitting a surrogate pair.
+function revealStep(text, shown) {
+    const total = text.length;
+    if (shown >= total) return total;
+    let next = Math.min(total, shown + Math.max(2, Math.ceil((total - shown) / 10)));
+    const c = text.charCodeAt(next - 1);
+    if (c >= 0xD800 && c <= 0xDBFF && next < total) next++;
+    return next;
+}

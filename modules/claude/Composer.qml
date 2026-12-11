@@ -58,6 +58,30 @@ Rectangle {
                     selectionColor: Theme.accent
                     font.family: Theme.font
                     font.pixelSize: 14
+                    // smooth caret: glides between positions and fades instead of hard-blinking
+                    cursorDelegate: Rectangle {
+                        id: caret
+                        width: 2
+                        radius: 1
+                        color: Theme.accent
+                        visible: input.activeFocus
+                        Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                        // solid while typing/moving, then a slow fade in and out
+                        onXChanged: fade.restart()
+                        onYChanged: fade.restart()
+                        SequentialAnimation {
+                            id: fade
+                            running: input.activeFocus
+                            PropertyAction { target: caret; property: "opacity"; value: 1 }
+                            PauseAnimation { duration: 500 }
+                            SequentialAnimation {
+                                loops: Animation.Infinite
+                                NumberAnimation { target: caret; property: "opacity"; to: 0; duration: 450; easing.type: Easing.InOutSine }
+                                NumberAnimation { target: caret; property: "opacity"; to: 1; duration: 450; easing.type: Easing.InOutSine }
+                            }
+                        }
+                    }
                     text: Claude.draft
                     onTextChanged: if (text !== Claude.draft) Claude.draft = text
                     onCursorRectangleChanged: if (cursorRectangle.y + cursorRectangle.height > flick.contentY + flick.height) flick.contentY = cursorRectangle.y + cursorRectangle.height - flick.height

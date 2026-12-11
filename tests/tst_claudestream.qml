@@ -106,5 +106,10 @@ TestCase {
     function test_paragraphsKeepIndentedCode() { compare(C.paragraphs("t\n\n    code\n\n    more"), ["t\n\n    code\n\n    more"]) }
     function test_paragraphsUnclosedFence() { compare(C.paragraphs("```\na\n\nb"), ["```\na\n\nb"]) }
     function test_paragraphsEmpty() { compare(C.paragraphs(""), []) }
+    // smooth writing: a few characters per frame, catching up within ~10 frames, never past the end
+    function test_revealSmall() { compare(C.revealStep("abcdef", 0), 2) }
+    function test_revealCatchUp() { compare(C.revealStep("x".repeat(500), 0), 50) }
+    function test_revealEnd() { compare(C.revealStep("abc", 2), 3); compare(C.revealStep("abc", 3), 3); compare(C.revealStep("abc", 9), 3) }
+    function test_revealSurrogate() { compare(C.revealStep("a\uD83D\uDE00b", 0), 3) }   // never cut an emoji in half
     function test_summary() { compare(C.toolSummary("Bash", { command: "ls -la" }), "ls -la"); compare(C.toolSummary("Write", { file_path: "/a/b/fav.txt" }), "/a/b/fav.txt"); compare(C.toolSummary("Mystery", {}), "Mystery") }
 }

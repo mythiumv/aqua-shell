@@ -102,12 +102,44 @@ ListView {
     Component {
         id: textBlock
         // one TextEdit per paragraph, with real space between them; sanitized first, then split
+        // Smooth writing: text that streams in is released a few characters per frame instead of
+        // popping in burst by burst; finished text (history) shows at once.
         Column {
             id: para
             readonly property var b: parent.modelData
-            readonly property var parts: C.paragraphs(C.safeMarkdown(b.text))
+            property int shownLen: 0
+            Component.onCompleted: shownLen = b.final ? b.text.length : 0
+            readonly property bool writing: shownLen < b.text.length || (!b.final && Claude.state.busy)
+            readonly property var parts: C.paragraphs(C.safeMarkdown(b.text.slice(0, shownLen)))
             spacing: 10
+            Timer {
+                interval: 16
+                repeat: true
+                running: para.shownLen < para.b.text.length
+                onTriggered: para.shownLen = C.revealStep(para.b.text, para.shownLen)
+            }
+
+            // end-of-reply cursor: a soft pulsing dot that rides along while Claude writes
+            readonly property Item lastPara: rep.count ? rep.itemAt(rep.count - 1) : null
+            readonly property rect caret: lastPara ? (lastPara.length, lastPara.contentHeight, lastPara.width, lastPara.positionToRectangle(lastPara.length)) : Qt.rect(0, 0, 0, 18)
+            Rectangle {
+                visible: para.writing
+                parent: para.lastPara ?? para
+                x: para.caret.x + 4
+                y: para.caret.y + para.caret.height / 2 - height / 2
+                width: 8; height: 8; radius: 4
+                color: Theme.text
+                // no glide: the text grows every frame, so a glide would trail behind and cover letters
+                SequentialAnimation on opacity {
+                    running: para.writing
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 0.3; duration: 520; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 1; duration: 520; easing.type: Easing.InOutSine }
+                }
+            }
+
             Repeater {
+                id: rep
                 model: para.parts.length   // count model: streaming updates text in place
                 delegate: TextEdit {
                     required property int index

@@ -29,7 +29,7 @@ Singleton {
     function openClipboard() { if (!launcherOpen) { closeAll(); launcherOpen = true; } launcherQuery = "clip "; }
     // popped out and showing: bring the window forward instead of closing it
     function toggleClaude() {
-        if (claudeOpen && claudePopped) Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.focus({ window = "title:^Aqua Claude$" })']);
+        if (claudeOpen && claudePopped) Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.focus({ window = "title:^Tide$" })']);
         else claudeOpen = !claudeOpen;
     }
     function toggleMenu() { const o = !menuOpen; closeAll(); menuOpen = o }

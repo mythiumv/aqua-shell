@@ -7,7 +7,7 @@ import qs.widgets
 // Claude popped out into a real Hyprland window: tiles with your other windows, moves between
 // workspaces. Closing it only collapses Claude; the chat keeps running.
 FloatingWindow {
-    title: "Aqua Claude"
+    title: "Tide"
     implicitWidth: 720
     implicitHeight: 900
     minimumSize: Qt.size(520, 420)
