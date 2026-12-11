@@ -61,7 +61,8 @@ PanelWindow {
             extra.push({ key: id, id: id, entry: DesktopEntries.heuristicLookup(t.appId), appId: t.appId });
         }
         if (extra.length) out.push({ key: "__sep", sep: true });
-        return out.concat(extra);
+        const stack = Config.o.dockStack ? [{ key: "__stackSep", sep: true }, { key: "__stack", stack: true, appId: "Downloads" }] : [];
+        return out.concat(extra, stack);
     }
     readonly property real staticWidth: items.reduce((w, it) => w + (it.sep ? 13 : base) + spacing, -spacing) + pad * 2
 
@@ -181,7 +182,8 @@ PanelWindow {
                         Image {
                             anchors.fill: parent
                             anchors.margins: parent.width * 0.04
-                            source: cell.sep ? "" : Quickshell.iconPath(cell.modelData.entry?.icon ?? cell.modelData.appId, "application-x-executable")
+                            source: cell.sep ? "" : cell.modelData.stack ? "file:///usr/share/icons/Adwaita/scalable/places/folder-download.svg"
+                                  : Quickshell.iconPath(cell.modelData.entry?.icon ?? cell.modelData.appId, "application-x-executable")
                             sourceSize: Qt.size(128, 128)
                             smooth: true
                             mipmap: true
@@ -252,6 +254,7 @@ PanelWindow {
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                         scale: pressed ? 0.9 : 1
                         onClicked: m => {
+                            if (cell.modelData.stack) { Ui.toggleStack((win.screen.width - win.width) / 2 + cell.mapToItem(null, cell.width / 2, 0).x); return; }
                             const e = cell.modelData.entry;
                             if (cell.running && m.button === Qt.LeftButton) {
                                 const a = cell.wins.findIndex(w => w.activated);

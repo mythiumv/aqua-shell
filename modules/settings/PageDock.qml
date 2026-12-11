@@ -37,6 +37,7 @@ ColumnLayout {
             title: "Magnification"
             SSlider { from: 1; to: 2.2; step: 0.05; value: page.o.dockMagnify; decimals: 2; suffix: "×"; onMoved: v => page.o.dockMagnify = v }
         }
+        SRow { title: "Downloads stack"; subtitle: "Your newest downloads, at the right end of the dock"; SToggle { checked: page.o.dockStack; onToggled: v => page.o.dockStack = v } }
     }
 
     SGroup {

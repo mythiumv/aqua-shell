@@ -80,6 +80,7 @@ Singleton {
             property bool dockAutohide: true
             property int dockSize: 50
             property real dockMagnify: 1.5
+            property bool dockStack: true            // Downloads stack at the dock's right end
             property var pinned: ["firefox", "kitty", "org.kde.dolphin", "vscodium", "app.unisic.Unisic", "btop"]
 
             // ── Notifications ──

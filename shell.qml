@@ -31,7 +31,8 @@ ShellRoot {
             Wallpaper { screen: scope.modelData }
             Bar { id: bar; screen: scope.modelData; island: island }
             Island { id: island; screen: scope.modelData }
-            Dock { screen: scope.modelData }
+            Dock { id: dock; screen: scope.modelData }
+            DockStack { screen: scope.modelData; grabWith: [dock] }
             ControlCenter { screen: scope.modelData; grabWith: [bar, island] }
             NotificationCenter { screen: scope.modelData; grabWith: [bar, island] }
             ShellMenu { screen: scope.modelData; grabWith: [bar] }
