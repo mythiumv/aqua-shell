@@ -23,6 +23,7 @@ PanelWindow {
     mask: Region { item: pill }
 
     property var peek: null
+    readonly property Item pillItem: pill   // the bar's cut-out follows it
 
     readonly property var o: Config.o
     readonly property string mode: (o.islandOsd && osdTimer.running) ? "osd"

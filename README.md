@@ -35,6 +35,8 @@ everything is QML, with no background daemons besides Quickshell itself.
 - **Dynamic Island**: now-playing (art + bars), volume indicator, notification peek, and an
   expanded media player. With [Riff](https://github.com/rootscripts/riff) it also shows
   **word-synced lyrics**. See [Lyrics](#lyrics-from-riff).
+  Also a **timer** (type `timer 10m` in Spotlight), a **privacy dot** (green: microphone in use,
+  orange: screen shared or recorded) and an optional rounded **cut-out** in the menu bar around it.
 - **Dock**: pinned and running apps, magnification, autohide, iOS-style jiggle-to-remove.
 - **Control Center**: Wi‑Fi, Bluetooth, sound, Do Not Disturb, keep-awake and media.
 - **Notifications**: banners and a Notification Center, with per-app muting.

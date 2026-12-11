@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import qs.config
@@ -13,6 +14,11 @@ PanelWindow {
     implicitHeight: Theme.barHeight
     color: "transparent"
     WlrLayershell.namespace: "aqua-bar"
+
+    // Dynamic Island cut-out: a rounded gap in the glass around the island (the island is centred on the screen)
+    property var island: null
+    readonly property Item pill: island?.pillItem ?? null
+    readonly property bool cutout: root.o.islandCutout && root.o.islandEnabled && pill !== null
     WlrLayershell.layer: WlrLayer.Top
 
     readonly property var o: Config.o
@@ -35,7 +41,30 @@ PanelWindow {
 
         Rectangle {
             anchors.fill: parent
-            color: Theme.bar
+            color: root.cutout ? "transparent" : Theme.bar
+            // with the cut-out: the same glass, drawn as the bar minus a rounded gap around the island
+            Shape {
+                anchors.fill: parent
+                visible: root.cutout
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    id: cut
+                    readonly property int gap: 5
+                    readonly property real hw: (root.pill?.width ?? 0) + gap * 2
+                    readonly property real hh: (root.pill?.height ?? 0) + gap * 2
+                    fillColor: Theme.bar
+                    strokeWidth: -1
+                    fillRule: ShapePath.OddEvenFill
+                    PathRectangle { width: root.width; height: root.height }
+                    PathRectangle {
+                        x: (root.width - cut.hw) / 2
+                        y: (root.pill?.y ?? 0) - cut.gap
+                        width: cut.hw
+                        height: cut.hh
+                        radius: Math.min(cut.hh / 2, (root.pill?.radius ?? 0) + cut.gap)
+                    }
+                }
+            }
             Rectangle {
                 anchors.bottom: parent.bottom
                 width: parent.width

@@ -28,7 +28,7 @@ ShellRoot {
             required property var modelData
 
             Wallpaper { screen: scope.modelData }
-            Bar { id: bar; screen: scope.modelData }
+            Bar { id: bar; screen: scope.modelData; island: island }
             Island { id: island; screen: scope.modelData }
             Dock { screen: scope.modelData }
             ControlCenter { screen: scope.modelData; grabWith: [bar, island] }
