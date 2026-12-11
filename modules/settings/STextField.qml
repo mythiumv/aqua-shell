@@ -6,6 +6,7 @@ import qs.widgets
 Rectangle {
     id: root
     property alias text: input.text
+    property alias echoMode: input.echoMode
     property string placeholder
     property string icon
     signal accepted(string text)

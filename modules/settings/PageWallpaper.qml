@@ -58,4 +58,5 @@ ColumnLayout {
             }
         }
     }
+    Wallhaven { Layout.fillWidth: true }
 }
