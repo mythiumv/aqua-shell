@@ -39,4 +39,9 @@ TestCase {
         compare(V.fileName(r[0]), "wallhaven-abc123.jpg");
         compare(V.parseResults(null), []); compare(V.parseResults({ error: "x" }), []);
     }
+    function test_trayKey() {
+        compare(V.trayKey({ id: "chrome_status_icon_1", title: "Discord" }), "chrome_status_icon_1|Discord");
+        verify(V.trayKey({ id: "chrome_status_icon_1", title: "Slack" }) !== V.trayKey({ id: "chrome_status_icon_1", title: "Discord" }));
+        compare(V.trayKey({ id: "steam", title: "" }), "steam");
+    }
 }

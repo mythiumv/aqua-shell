@@ -58,3 +58,6 @@ function parseResults(j) {
 }
 
 function fileName(item) { return "wallhaven-" + item.id + "." + item.ext; }
+
+// Electron apps all register tray ids like "chrome_status_icon_1": the title tells them apart
+function trayKey(item) { return item.title ? item.id + "|" + item.title : String(item.id); }

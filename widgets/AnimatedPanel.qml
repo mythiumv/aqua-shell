@@ -18,7 +18,7 @@ PanelWindow {
     // so springy overshoot isn't clipped; that room ignores input (see mask).
     property real contentWidth: 0
     property real contentHeight: 0
-    readonly property real room: Theme.wild ? 0.3 : 0.04
+    readonly property real room: Theme.wild ? 0.3 : Config.o.funSquash ? 0.14 : 0.04   // squash overshoots by ~10%
     readonly property bool growsLeft: origin === Item.TopRight || origin === Item.Right || origin === Item.BottomRight
     readonly property bool growsUp: origin === Item.BottomLeft || origin === Item.Bottom || origin === Item.BottomRight
     readonly property int padX: Math.ceil(contentWidth * room)

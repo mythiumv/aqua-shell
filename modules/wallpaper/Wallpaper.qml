@@ -59,12 +59,14 @@ PanelWindow {
             id: tintRect
             anchors.fill: parent
             visible: Config.o.wallTint
-            property var t: V.tint(new Date().getHours() + new Date().getMinutes() / 60)
+            property var t: ({ r: 0, g: 0, b: 0, a: 0 })
+            property bool ready: false   // fade only between real updates, never from a stale colour
+            onVisibleChanged: ready = false
             color: Qt.rgba(t.r, t.g, t.b, t.a)
-            Behavior on color { ColorAnimation { duration: 4000 } }
+            Behavior on color { enabled: tintRect.ready; ColorAnimation { duration: 4000 } }
             Timer {
                 interval: 60000; repeat: true; running: tintRect.visible; triggeredOnStart: true
-                onTriggered: { const d = new Date(); tintRect.t = V.tint(d.getHours() + d.getMinutes() / 60); }
+                onTriggered: { const d = new Date(); tintRect.t = V.tint(d.getHours() + d.getMinutes() / 60); tintRect.ready = true; }
             }
         }
         // Classic mode + built-in wallpaper: the classic 50% grey dot-pattern desktop

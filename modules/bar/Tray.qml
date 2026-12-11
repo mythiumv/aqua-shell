@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import qs.config
+import "../../services/visuals.js" as V
 import qs.widgets
 
 Row {
@@ -11,7 +12,7 @@ Row {
     spacing: 0
 
     Repeater {
-        model: SystemTray.items.values.filter(i => !Config.o.barHiddenTray.includes(i.id))
+        model: SystemTray.items.values.filter(i => !Config.o.barHiddenTray.includes(V.trayKey(i)))
 
         BarButton {
             id: btn

@@ -4,6 +4,7 @@ import qs.config
 import qs.services
 import qs.widgets
 import Quickshell.Services.SystemTray
+import "../../services/visuals.js" as V
 
 ColumnLayout {
     id: page
@@ -36,9 +37,9 @@ ColumnLayout {
                 required property var modelData
                 title: modelData.title || modelData.id
                 SToggle {
-                    checked: !page.o.barHiddenTray.includes(trow.modelData.id)
+                    checked: !page.o.barHiddenTray.includes(V.trayKey(trow.modelData))
                     onToggled: v => {
-                        const id = trow.modelData.id;
+                        const id = V.trayKey(trow.modelData);
                         const rest = Array.from(page.o.barHiddenTray).filter(x => x !== id);
                         page.o.barHiddenTray = v ? rest : rest.concat([id]);
                     }

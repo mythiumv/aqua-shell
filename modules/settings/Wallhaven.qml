@@ -22,18 +22,21 @@ ColumnLayout {
     property bool loading: false
     property bool more: false
     property string status: ""
-    property string downloading: ""   // id being downloaded
+    readonly property string downloading: Wall.downloading   // id being downloaded
+    property int reqId: 0
     readonly property string dir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
 
     function search(reset) {
         if (reset) { page = 1; results = []; }
         loading = true;
         status = "";
+        const id = ++reqId;   // a newer search makes older responses stale
         const url = V.searchUrl({ q: query, sorting: sorting, page: page, key: o.wallhavenKey, sketchy: o.wallhavenSketchy, nsfw: o.wallhavenNsfw });
         const x = new XMLHttpRequest();
         x.onreadystatechange = () => {
-            if (x.readyState !== XMLHttpRequest.DONE) return;
+            if (x.readyState !== XMLHttpRequest.DONE || id !== reqId) return;
             loading = false;
+            if (x.status !== 200 && !reset) page -= 1;   // "Load more" failed: retry the same page
             if (x.status === 200) {
                 let j = null;
                 try { j = JSON.parse(x.responseText); } catch (e) {}
@@ -50,22 +53,8 @@ ColumnLayout {
     }
     Component.onCompleted: search(true)
 
-    function pick(item) {
-        if (dl.running) return;
-        downloading = item.id;
-        dl.target = dir + "/" + V.fileName(item);
-        dl.command = ["sh", "-c", 'mkdir -p "$1" && f="$1/$2" && { [ -s "$f" ] || { curl -fsSL --max-time 90 -o "$f.part" "$3" && mv "$f.part" "$f"; }; }', "sh", dir, V.fileName(item), item.full];
-        dl.running = true;
-    }
-    Process {
-        id: dl
-        property string target: ""
-        onExited: code => {
-            wh.downloading = "";
-            if (code === 0) Wall.set(target);
-            else wh.status = "Download failed";
-        }
-    }
+    function pick(item) { Wall.download(item.id, dir, V.fileName(item), item.full) }
+    Connections { target: Wall; function onDownloadFailed() { wh.status = "Download failed" } }
 
     SGroup {
         title: "Wallhaven"
