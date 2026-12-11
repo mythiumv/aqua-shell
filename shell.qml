@@ -35,6 +35,7 @@ ShellRoot {
             ControlCenter { screen: scope.modelData; grabWith: [bar, island] }
             NotificationCenter { screen: scope.modelData; grabWith: [bar, island] }
             ShellMenu { screen: scope.modelData; grabWith: [bar] }
+            WindowMenu { screen: scope.modelData; grabWith: [bar] }
             NotificationPopups { screen: scope.modelData }
             Launcher { screen: scope.modelData }
             MissionControl { screen: scope.modelData }

@@ -89,7 +89,10 @@ PanelWindow {
                 onClicked: Ui.toggleMenu()
             }
             BarButton {
+                id: appBtn
                 visible: root.o.barAppName
+                active: Ui.windowMenuOpen
+                onClicked: if (root.app) Ui.toggleWindowMenu(appBtn.mapToItem(null, 0, 0).x)
                 Label {
                     text: root.appName
                     font.weight: Font.Bold

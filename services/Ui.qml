@@ -10,6 +10,8 @@ Singleton {
     property bool launcherOpen: false
     property bool menuOpen: false
     property bool missionOpen: false
+    property bool windowMenuOpen: false
+    property real windowMenuX: 0
     property bool aboutOpen: false
     property bool keepAwake: false
     property bool islandExpanded: false
@@ -22,7 +24,8 @@ Singleton {
     property bool claudePopped: false   // shown as a real window instead of the floating panel
     property string confirm: ""   // "", "restart", "shutdown", "logout"
 
-    function closeAll() { ccOpen = false; ncOpen = false; launcherOpen = false; menuOpen = false; missionOpen = false }
+    function closeAll() { ccOpen = false; ncOpen = false; launcherOpen = false; menuOpen = false; missionOpen = false; windowMenuOpen = false }
+    function toggleWindowMenu(x) { const o = !windowMenuOpen; closeAll(); windowMenuX = x; windowMenuOpen = o }
     function toggleMission() { const o = !missionOpen; closeAll(); missionOpen = o }
     function toggleCC() { const o = !ccOpen; closeAll(); ccOpen = o }
     function toggleNC() { const o = !ncOpen; closeAll(); ncOpen = o }
