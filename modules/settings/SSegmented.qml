@@ -22,8 +22,10 @@ Rectangle {
         height: parent.height - 4
         radius: 5
         color: Qt.rgba(1, 1, 1, 0.22)
-        x: 2 + (row.children[root.idx]?.x ?? 0)
-        width: row.children[root.idx]?.width ?? 0
+        // via the Repeater: row.children isn't complete (or in order) when this first evaluates
+        readonly property Item seg: rep.count > root.idx ? rep.itemAt(root.idx) : null
+        x: 2 + (seg?.x ?? 0)
+        width: seg?.width ?? 0
         Behavior on x { Spring { duration: 380 } }
         Behavior on width { Spring { duration: 380 } }
     }
@@ -32,6 +34,7 @@ Rectangle {
         x: 2
         anchors.verticalCenter: parent.verticalCenter
         Repeater {
+            id: rep
             model: root.options
             Item {
                 id: seg

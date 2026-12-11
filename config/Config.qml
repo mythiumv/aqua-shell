@@ -72,6 +72,16 @@ Singleton {
             property var mutedApps: []
             property string claudeModel: ""   // "" = Claude Code's default
 
+            // Control Center tiles, in order (Edit mode)
+            property var ccTiles: ["connectivity", "focus", "awake", "record", "power", "sound", "media"]
+
+            // Screen recording
+            property string recRes: "1080"
+            property int recFps: 60
+            property string recCodec: "av1"
+            property bool recAutoBitrate: true
+            property int recMbps: 40
+
             // ── Lock screen ──
             property int idleLockMinutes: 15
             property bool lockBeforeSleep: true

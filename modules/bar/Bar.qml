@@ -89,6 +89,21 @@ PanelWindow {
                 onClicked: m => m.button === Qt.MiddleButton ? Audio.toggleMute() : Ui.toggleCC()
                 onScrolled: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))
             }
+            // recording: red dot, click stops and saves
+            BarButton {
+                visible: Recorder.recording
+                Rectangle {
+                    width: 10; height: 10; radius: 5
+                    color: Theme.red
+                    SequentialAnimation on opacity {
+                        running: Recorder.recording
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 0.35; duration: 700; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+                    }
+                }
+                onClicked: Recorder.stop()
+            }
             BarButton {
                 active: Ui.claudeOpen
                 // spins while Claude works, pulses when it needs you or finished while collapsed
