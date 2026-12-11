@@ -48,6 +48,11 @@ Singleton {
 
             // ── Wallpaper ── ("" = built-in Aqua gradient)
             property string wallpaper: ""
+            property bool wallTint: false            // time-of-day tint over the wallpaper
+            property bool wallDrift: false           // slow pan and zoom
+            property string wallhavenKey: ""         // optional; unlocks Sketchy / NSFW
+            property bool wallhavenSketchy: false
+            property bool wallhavenNsfw: false
 
             // ── Menu bar ──
             property bool barAppName: true

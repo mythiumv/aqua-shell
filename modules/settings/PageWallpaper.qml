@@ -42,6 +42,11 @@ ColumnLayout {
         }
     }
     SGroup {
+        title: "Effects"
+        SRow { title: "Time-of-day tint"; subtitle: "Warm at sunrise and sunset, dim blue at night, clear at midday"; SToggle { checked: Config.o.wallTint; onToggled: v => Config.o.wallTint = v } }
+        SRow { title: "Drift"; subtitle: "A slow pan and zoom, like a living photo"; SToggle { checked: Config.o.wallDrift; onToggled: v => Config.o.wallDrift = v } }
+    }
+    SGroup {
         footer: "Put images in ~/Pictures or ~/Pictures/Wallpapers and they show up here."
         SRow {
             title: "Image path"
