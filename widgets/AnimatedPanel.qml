@@ -25,7 +25,9 @@ PanelWindow {
     readonly property int padY: Math.ceil(contentHeight * room)
     implicitWidth: contentWidth + padX
     implicitHeight: contentHeight + padY
-    mask: Region { item: body }
+    // explicit geometry: Region { item } kept a stale size when the content's height animated,
+    // so the bottom of the panel stopped taking clicks (and they dismissed it instead)
+    mask: Region { x: body.x; y: body.y; width: body.width; height: body.height }
 
     color: "transparent"
     visible: false

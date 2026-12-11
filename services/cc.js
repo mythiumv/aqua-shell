@@ -7,7 +7,8 @@ var HEIGHTS = { small: 74, tall: 158, wide: 72 };
 
 // known ids only, each once (settings may come from an older or newer Aqua)
 function clean(ids) {
-    if (!Array.isArray(ids)) return [];
+    if (!ids || typeof ids.length !== "number") return [];
+    ids = Array.prototype.slice.call(ids);
     return ids.filter((id, i) => SIZES.hasOwnProperty(id) && ids.indexOf(id) === i);
 }
 

@@ -7,7 +7,8 @@ Item {
     id: w
     property real amp: 2.2          // degrees
     property bool active: true      // per-item opt-out
-    readonly property bool on: Config.o.funJiggle && active && !!parent && parent.visible
+    property bool force: false      // jiggle regardless of the Fun setting (Control Center edit mode)
+    readonly property bool on: (Config.o.funJiggle || force) && active && !!parent && parent.visible
     readonly property real offset: Math.random() * Math.PI * 2
     readonly property int period: 230 + Math.floor(Math.random() * 50)
     width: 0; height: 0

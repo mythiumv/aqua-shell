@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -5,6 +6,7 @@ import Quickshell.Widgets
 import qs.config
 import qs.services
 import qs.widgets
+import "../../services/cc.js" as CC
 
 AnimatedPanel {
     id: win
@@ -16,107 +18,159 @@ AnimatedPanel {
     origin: Item.TopRight
     onDismissed: Ui.ccOpen = false
 
+    // Edit mode: tiles jiggle, drag to reorder, − removes, + adds back. Tiles never fire while editing.
+    property bool editing: false
+    Connections { target: Ui; function onCcOpenChanged() { if (!Ui.ccOpen) win.editing = false } }
+
+    readonly property var names: ({ connectivity: "Network", focus: "Focus", awake: "Keep Awake", record: "Screen Record", power: "Shut Down", sound: "Sound", media: "Now Playing" })
+    readonly property var ids: CC.clean(Config.o.ccTiles)
+    readonly property var shown: ids.filter(id => id !== "media" || editing || !!Media.active)
+    readonly property var slots: CC.ccLayout(shown, 312, 10)
+    readonly property var hidden: Object.keys(CC.SIZES).filter(id => ids.indexOf(id) < 0)
+    function slotOf(id) { return slots.find(s => s.id === id) ?? null }
+
     Glass {
         id: card
         width: parent.width
         height: col.implicitHeight + 24
+        radius: Theme.classic ? Theme.radiusPanel : Theme.radiusPanel + 6
 
-        ColumnLayout {
+        Column {
             id: col
-            anchors.fill: parent
-            anchors.margins: 12
+            x: 12; y: 12
+            width: 312
             spacing: 10
 
-            RowLayout {
-                spacing: 10
-                Layout.fillWidth: true
+            // ── tiles, placed by ccLayout; they spring to new slots when the order changes ──
+            Item {
+                id: area
+                width: 312
+                height: win.slots.reduce((m, s) => Math.max(m, s.y + s.h), 0)
+                Behavior on height { Spring { duration: Theme.durSpring } }
 
-                Module {
-                    Layout.preferredWidth: 152
-                    Layout.preferredHeight: 158
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 11
-                        spacing: 8
-                        ConnRow {
-                            icon: Net.icon
-                            title: Net.title
-                            status: Net.status
-                            on: Net.connected || (Net.wifi && Net.wifiEnabled)
-                            onToggled: if (!Net.wired) Net.toggleWifi()
-                        }
-                        ConnRow {
-                            icon: "bluetooth"
-                            title: "Bluetooth"
-                            status: Bt.status
-                            on: Bt.enabled
-                            enabled_: Bt.available
-                            onToggled: Bt.toggle()
-                        }
-                        ConnRow {
-                            icon: Audio.micMuted ? "mic_off" : "mic"
-                            title: "Microphone"
-                            status: Audio.micMuted ? "Muted" : "On"
-                            on: !Audio.micMuted
-                            onToggled: Audio.toggleMic()
-                        }
-                    }
-                }
+                Repeater {
+                    model: Object.keys(CC.SIZES)
+                    delegate: Item {
+                        id: tile
+                        required property string modelData
+                        readonly property var slot: win.slotOf(modelData)
+                        property bool held: false
+                        property point grab
+                        property point pointer
+                        visible: !!slot
+                        z: held ? 100 : 0
+                        x: slot?.x ?? 0
+                        y: slot?.y ?? 0
+                        width: slot?.w ?? 0
+                        height: slot?.h ?? 0
+                        Behavior on x { Spring { duration: Theme.durSpring } }
+                        Behavior on y { Spring { duration: Theme.durSpring } }
 
-                ColumnLayout {
-                    spacing: 10
-                    Layout.fillWidth: true
-                    BigToggle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 74
-                        icon: "dark_mode"
-                        title: "Focus"
-                        status: Config.o.dnd ? "Do Not Disturb" : "Off"
-                        on: Config.o.dnd
-                        onColor: Theme.indigo
-                        onToggled: Config.o.dnd = !Config.o.dnd
-                    }
-                    BigToggle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 74
-                        icon: "coffee"
-                        title: "Keep Awake"
-                        status: Ui.keepAwake ? "On" : "Off"
-                        on: Ui.keepAwake
-                        onColor: Theme.orange
-                        onToggled: Ui.keepAwake = !Ui.keepAwake
+                        Item {
+                            id: body
+                            width: tile.width
+                            height: tile.height
+                            // follows the pointer while held, wherever the slot moves to
+                            x: tile.held ? tile.pointer.x - tile.grab.x - tile.x : 0
+                            y: tile.held ? tile.pointer.y - tile.grab.y - tile.y : 0
+                            Behavior on x { enabled: !tile.held; Spring { duration: Theme.durSnap } }
+                            Behavior on y { enabled: !tile.held; Spring { duration: Theme.durSnap } }
+                            scale: tile.held ? 1.06 : 1
+                            Behavior on scale { Spring { duration: 260 } }
+                            Wiggle { force: win.editing; active: !tile.held; amp: 1.6 }
+
+                            Loader {
+                                anchors.fill: parent
+                                enabled: !win.editing
+                                sourceComponent: ({ connectivity: connectivityTile, focus: focusTile, awake: awakeTile, record: recordTile, power: powerTile, sound: soundTile, media: mediaTile })[tile.modelData]
+                            }
+
+                            // edit mode takes all input: drag to reorder
+                            MouseArea {
+                                anchors.fill: parent
+                                visible: win.editing
+                                preventStealing: true
+                                cursorShape: tile.held ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                                onPressed: m => { tile.grab = Qt.point(m.x, m.y); tile.pointer = mapToItem(area, m.x, m.y); tile.held = true; }
+                                onPositionChanged: m => {
+                                    if (!tile.held) return;
+                                    tile.pointer = mapToItem(area, m.x, m.y);
+                                    const cx = tile.pointer.x - tile.grab.x + tile.width / 2, cy = tile.pointer.y - tile.grab.y + tile.height / 2;
+                                    let best = null, bd = Infinity;
+                                    for (const s of win.slots) {
+                                        const d = Math.hypot(s.x + s.w / 2 - cx, s.y + s.h / 2 - cy);
+                                        if (d < bd) { bd = d; best = s; }
+                                    }
+                                    if (best && best.id !== tile.modelData)
+                                        Config.o.ccTiles = CC.ccMove(win.ids, tile.modelData, win.ids.indexOf(best.id));
+                                }
+                                onReleased: tile.held = false
+                                onCanceled: tile.held = false
+                            }
+
+                            // − badge
+                            Rectangle {
+                                visible: win.editing && !tile.held
+                                x: -7; y: -7
+                                width: 22; height: 22; radius: 11
+                                color: "#3a3a3c"
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, 0.15)
+                                Rectangle { anchors.centerIn: parent; width: 10; height: 2; radius: 1; color: "white" }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    onClicked: Config.o.ccTiles = win.ids.filter(i => i !== tile.modelData)
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            Module {
-                Layout.fillWidth: true
-                implicitHeight: 72
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 8
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Label { text: "Sound"; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.fillWidth: true }
+            // ── removed tiles, tap to add back ──
+            Flow {
+                width: 312
+                spacing: 6
+                visible: win.editing && win.hidden.length > 0
+                Repeater {
+                    model: win.hidden
+                    delegate: Rectangle {
+                        id: chip
+                        required property string modelData
+                        implicitWidth: chipLabel.implicitWidth + 30
+                        implicitHeight: 28
+                        radius: 14
+                        color: chipMa.containsMouse ? Theme.moduleHover : Theme.module
                         Label {
-                            text: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
+                            id: chipLabel
+                            anchors.centerIn: parent
+                            text: "+  " + win.names[chip.modelData]
                             font.pixelSize: 12
-                            color: Theme.textDim
-                            font.features: ({ "tnum": 1 })
+                            font.weight: Font.DemiBold
                         }
-                    }
-                    Slider {
-                        Layout.fillWidth: true
-                        icon: Audio.icon
-                        value: Audio.muted ? 0 : Audio.volume
-                        onMoved: v => Audio.setVolume(v)
+                        MouseArea { id: chipMa; anchors.fill: parent; hoverEnabled: true; onClicked: Config.o.ccTiles = win.ids.concat([chip.modelData]) }
                     }
                 }
             }
 
             RowLayout {
-                Layout.fillWidth: true
+                width: 312
+                Rectangle {
+                    implicitWidth: editLabel.implicitWidth + 24
+                    implicitHeight: 28
+                    radius: 14
+                    color: win.editing ? Theme.accent : editMa.containsMouse ? Theme.moduleHover : "transparent"
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Label {
+                        id: editLabel
+                        anchors.centerIn: parent
+                        text: win.editing ? "Done" : "Edit"
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                    }
+                    MouseArea { id: editMa; anchors.fill: parent; hoverEnabled: true; onClicked: win.editing = !win.editing }
+                }
                 Item { Layout.fillWidth: true }
                 CircleButton {
                     flat: true
@@ -127,37 +181,138 @@ AnimatedPanel {
                     onClicked: Ui.openSettings("")
                 }
             }
+        }
+    }
 
-            Module {
-                Layout.fillWidth: true
-                implicitHeight: 72
-                visible: !!Media.active
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 10
-                    spacing: 11
-                    ClippingRectangle {
-                        implicitWidth: 52
-                        implicitHeight: 52
-                        radius: 10
-                        color: "#2c2c2e"
-                        Image {
-                            anchors.fill: parent
-                            source: Media.active?.trackArtUrl ?? ""
-                            fillMode: Image.PreserveAspectCrop
-                            sourceSize: Qt.size(128, 128)
-                        }
-                    }
-                    ColumnLayout {
-                        spacing: 1
-                        Layout.fillWidth: true
-                        Label { text: Media.active?.trackTitle || "Not Playing"; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                        Label { text: Media.active?.trackArtist || Media.active?.identity || ""; font.pixelSize: 12; color: Theme.textDim; Layout.fillWidth: true }
-                    }
-                    CircleButton { flat: true; icon: "fast_rewind"; iconSize: 22; onClicked: Media.active?.previous() }
-                    CircleButton { flat: true; icon: Media.playing ? "pause" : "play_arrow"; iconSize: 26; onClicked: Media.active?.togglePlaying() }
-                    CircleButton { flat: true; icon: "fast_forward"; iconSize: 22; onClicked: Media.active?.next() }
+    Component {
+        id: connectivityTile
+        Module {
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 11
+                spacing: 8
+                ConnRow {
+                    icon: Net.icon
+                    title: Net.title
+                    status: Net.status
+                    on: Net.connected || (Net.wifi && Net.wifiEnabled)
+                    onToggled: if (!Net.wired) Net.toggleWifi()
                 }
+                ConnRow {
+                    icon: "bluetooth"
+                    title: "Bluetooth"
+                    status: Bt.status
+                    on: Bt.enabled
+                    enabled_: Bt.available
+                    onToggled: Bt.toggle()
+                }
+                ConnRow {
+                    icon: Audio.micMuted ? "mic_off" : "mic"
+                    title: "Microphone"
+                    status: Audio.micMuted ? "Muted" : "On"
+                    on: !Audio.micMuted
+                    onToggled: Audio.toggleMic()
+                }
+            }
+        }
+    }
+    Component {
+        id: focusTile
+        BigToggle {
+            icon: "dark_mode"
+            title: "Focus"
+            status: Config.o.dnd ? "Do Not Disturb" : "Off"
+            on: Config.o.dnd
+            onColor: Theme.indigo
+            onToggled: Config.o.dnd = !Config.o.dnd
+        }
+    }
+    Component {
+        id: awakeTile
+        BigToggle {
+            icon: "coffee"
+            title: "Keep Awake"
+            status: Ui.keepAwake ? "On" : "Off"
+            on: Ui.keepAwake
+            onColor: Theme.orange
+            onToggled: Ui.keepAwake = !Ui.keepAwake
+        }
+    }
+    Component {
+        id: recordTile
+        BigToggle {
+            icon: "radio_button_checked"
+            title: "Record"
+            status: Recorder.recording ? "Recording…" : Recorder.available ? "Off" : "Not installed"
+            on: Recorder.recording
+            onColor: Theme.red
+            // close first so the Control Center isn't in the recording
+            onToggled: { if (!Recorder.recording) Ui.ccOpen = false; Recorder.toggle(); }
+        }
+    }
+    Component {
+        id: powerTile
+        BigToggle {
+            icon: "power_settings_new"
+            title: "Shut Down"
+            status: "Asks first"
+            onToggled: { Ui.ccOpen = false; Ui.confirm = "shutdown"; }
+        }
+    }
+    Component {
+        id: soundTile
+        Module {
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 8
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: "Sound"; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                    Label {
+                        text: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
+                        font.pixelSize: 12
+                        color: Theme.textDim
+                        font.features: ({ "tnum": 1 })
+                    }
+                }
+                Slider {
+                    Layout.fillWidth: true
+                    icon: Audio.icon
+                    value: Audio.muted ? 0 : Audio.volume
+                    onMoved: v => Audio.setVolume(v)
+                }
+            }
+        }
+    }
+    Component {
+        id: mediaTile
+        Module {
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 11
+                ClippingRectangle {
+                    implicitWidth: 52
+                    implicitHeight: 52
+                    radius: 14
+                    color: "#2c2c2e"
+                    Image {
+                        anchors.fill: parent
+                        source: Media.active?.trackArtUrl ?? ""
+                        fillMode: Image.PreserveAspectCrop
+                        sourceSize: Qt.size(128, 128)
+                    }
+                }
+                ColumnLayout {
+                    spacing: 1
+                    Layout.fillWidth: true
+                    Label { text: Media.active?.trackTitle || "Not Playing"; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                    Label { text: Media.active?.trackArtist || Media.active?.identity || ""; font.pixelSize: 12; color: Theme.textDim; Layout.fillWidth: true }
+                }
+                CircleButton { flat: true; icon: "fast_rewind"; iconSize: 22; onClicked: Media.active?.previous() }
+                CircleButton { flat: true; icon: Media.playing ? "pause" : "play_arrow"; iconSize: 26; onClicked: Media.active?.togglePlaying() }
+                CircleButton { flat: true; icon: "fast_forward"; iconSize: 22; onClicked: Media.active?.next() }
             }
         }
     }

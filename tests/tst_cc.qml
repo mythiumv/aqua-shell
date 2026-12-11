@@ -9,6 +9,8 @@ TestCase {
 
     function test_clean() { compare(CC.clean(["x", "focus", "focus", "sound"]), ["focus", "sound"]) }
     function test_cleanNotArray() { compare(CC.clean(undefined), []) }
+    // settings come back from JsonAdapter as a Qt list, not a JS Array
+    function test_cleanArrayLike() { compare(CC.clean({ length: 2, 0: "sound", 1: "focus" }), ["sound", "focus"]) }
     function test_layoutDefault() {
         compare(CC.ccLayout(["connectivity", "focus", "awake", "sound"], 312, 10), [
             { id: "connectivity", x: 0, y: 0, w: 151, h: 158 }, { id: "focus", x: 161, y: 0, w: 151, h: 74 },
