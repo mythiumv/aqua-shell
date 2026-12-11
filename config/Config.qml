@@ -52,6 +52,13 @@ Singleton {
             // ── Menu bar ──
             property bool barAppName: true
             property bool barWorkspaces: true
+            property bool barNetwork: true
+            property bool barSound: true
+            property bool barTide: true
+            property bool barControlCenter: true
+            property bool barRecording: true
+            property bool barTray: true
+            property list<string> barHiddenTray: []   // tray app ids hidden from the bar
             property bool clock24h: true
             property bool clockSeconds: false
             property bool clockDate: true

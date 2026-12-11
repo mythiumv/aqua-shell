@@ -111,20 +111,22 @@ PanelWindow {
             spacing: 2
 
             Telemetry {}
-            Tray { bar: root }
+            Tray { bar: root; visible: root.o.barTray }
 
             BarButton {
+                visible: root.o.barNetwork
                 Icon { icon: Net.icon; size: 17 }
                 onClicked: Ui.toggleCC()
             }
             BarButton {
+                visible: root.o.barSound
                 Icon { icon: Audio.icon; size: 18; fill: 1 }
                 onClicked: m => m.button === Qt.MiddleButton ? Audio.toggleMute() : Ui.toggleCC()
                 onScrolled: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))
             }
             // recording: red dot, click stops and saves
             BarButton {
-                visible: Recorder.recording
+                visible: Recorder.recording && root.o.barRecording
                 Rectangle {
                     width: 10; height: 10; radius: 5
                     color: Theme.red
@@ -138,6 +140,7 @@ PanelWindow {
                 onClicked: Recorder.stop()
             }
             BarButton {
+                visible: root.o.barTide
                 active: Ui.claudeOpen
                 // spins while Claude works, pulses when it needs you or finished while collapsed
                 Image {
@@ -160,6 +163,7 @@ PanelWindow {
                 onClicked: Ui.toggleClaude()
             }
             BarButton {
+                visible: root.o.barControlCenter
                 active: Ui.ccOpen
                 Icon { icon: "toggle_on"; size: 20 }
                 onClicked: Ui.toggleCC()

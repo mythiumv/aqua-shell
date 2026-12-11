@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
+import qs.config
 import qs.widgets
 
 Row {
@@ -10,7 +11,7 @@ Row {
     spacing: 0
 
     Repeater {
-        model: SystemTray.items.values
+        model: SystemTray.items.values.filter(i => !Config.o.barHiddenTray.includes(i.id))
 
         BarButton {
             id: btn

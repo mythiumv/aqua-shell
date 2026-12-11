@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.config
 import qs.services
 import qs.widgets
+import Quickshell.Services.SystemTray
 
 ColumnLayout {
     id: page
@@ -13,6 +14,37 @@ ColumnLayout {
         title: "Menu Bar"
         SRow { title: "Show focused app name"; SToggle { checked: page.o.barAppName; onToggled: v => page.o.barAppName = v } }
         SRow { title: "Show workspace dots"; SToggle { checked: page.o.barWorkspaces; onToggled: v => page.o.barWorkspaces = v } }
+    }
+    SGroup {
+        title: "Items"
+        footer: "Hidden items still work from their shortcuts: Super+A opens the Control Center even without its icon."
+        SRow { title: "Network"; icon: "wifi"; iconColor: Theme.accent; SToggle { checked: page.o.barNetwork; onToggled: v => page.o.barNetwork = v } }
+        SRow { title: "Sound"; icon: "volume_up"; iconColor: Theme.red; SToggle { checked: page.o.barSound; onToggled: v => page.o.barSound = v } }
+        SRow { title: "Tide"; subtitle: "The Claude panel"; icon: "auto_awesome"; iconColor: Theme.orange; SToggle { checked: page.o.barTide; onToggled: v => page.o.barTide = v } }
+        SRow { title: "Control Center"; icon: "toggle_on"; iconColor: Theme.textDim; SToggle { checked: page.o.barControlCenter; onToggled: v => page.o.barControlCenter = v } }
+        SRow { title: "Recording indicator"; subtitle: "Red dot while recording the screen; click it to stop"; icon: "radio_button_checked"; iconColor: Theme.red; SToggle { checked: page.o.barRecording; onToggled: v => page.o.barRecording = v } }
+        SRow { title: "System tray"; subtitle: "Icons of apps running in the background"; icon: "apps"; iconColor: Theme.green; SToggle { checked: page.o.barTray; onToggled: v => page.o.barTray = v } }
+    }
+    SGroup {
+        title: "Tray apps"
+        visible: page.o.barTray
+        footer: SystemTray.items.values.length ? "Apps show up here while they're running." : "No apps in the tray right now."
+        Repeater {
+            model: SystemTray.items.values
+            SRow {
+                id: trow
+                required property var modelData
+                title: modelData.title || modelData.id
+                SToggle {
+                    checked: !page.o.barHiddenTray.includes(trow.modelData.id)
+                    onToggled: v => {
+                        const id = trow.modelData.id;
+                        const rest = Array.from(page.o.barHiddenTray).filter(x => x !== id);
+                        page.o.barHiddenTray = v ? rest : rest.concat([id]);
+                    }
+                }
+            }
+        }
     }
     SGroup {
         title: "Clock"
