@@ -30,6 +30,10 @@ TestCase {
         compare(I.fmtTimer(3723), "1:02:03");
         compare(I.fmtTimer(-4), "0:00");
     }
+    function test_human() {
+        compare(I.humanTimer(600), "10 min"); compare(I.humanTimer(5400), "1 h 30 min");
+        compare(I.humanTimer(90), "1 min 30 s"); compare(I.humanTimer(45), "45 s"); compare(I.humanTimer(7200), "2 h");
+    }
     function test_micApps() {
         const sources = [{ index: 54, name: "alsa_output.x.monitor" }, { index: 55, name: "alsa_input.x" }];
         const outs = [{ source: 55, properties: { "application.name": "equibop" } },
