@@ -37,13 +37,16 @@ everything is QML, with no background daemons besides Quickshell itself.
   **word-synced lyrics**. See [Lyrics](#lyrics-from-riff).
   Also a **timer** (type `timer 10m` in Spotlight), a **privacy dot** (green: microphone in use,
   orange: screen shared or recorded) and an optional rounded **cut-out** in the menu bar around it.
-- **Dock**: pinned and running apps, magnification, autohide, iOS-style jiggle-to-remove.
+- **Mission Control** (Super+Tab): every window on the desktop spread out as a live picture, desktops
+  along the top; click to go, drag a window onto a desktop to move it.
+- **Window menu**: click the app name in the menu bar to float, full-screen, pin, move or close the window.
+- **Dock**: pinned and running apps, magnification, autohide, iOS-style jiggle-to-remove. A **Downloads stack** at its right end.
 - **Control Center**: Wi‑Fi, Bluetooth, sound, Do Not Disturb, keep-awake and media.
 - **Notifications**: banners and a Notification Center, with per-app muting.
 - **Spotlight** launcher: apps, open windows, calculator, unit and hex/binary conversion
   (`5 km to mi`, `255 to hex`), clipboard history (`clip`, or **Super+V**, pastes straight into the
   focused app), `>` commands (`> lock`, `> dnd`, `> shut down`…) and web search fallback.
-- **Lock screen** (PAM, your normal login password) with idle lock and lock-before-sleep.
+- **Lock screen** (PAM, your normal login password) with idle lock, lock-before-sleep, and what's playing (with lyrics).
 - **System Settings** app: appearance, menu bar, island, dock, notifications, sound, network,
   wallpaper, keyboard, lock and **Fun**: Liquid island, Party island, Classic Mac (1-bit),
   rainbow accent, motion blur, parallax, jiggle mode, key sounds, over-exaggerated springs.

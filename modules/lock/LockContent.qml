@@ -8,6 +8,7 @@ import qs.config
 import qs.services
 import qs.widgets
 import qs.modules.wallpaper
+import qs.modules.island
 
 // iOS / macOS lock screen: blurred wallpaper, big clock, password pill
 Item {
@@ -74,6 +75,7 @@ Item {
 
         // ── date + time ──
         ColumnLayout {
+            id: clockCol
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: parent.height * 0.1
@@ -95,6 +97,70 @@ Item {
                 font.weight: Font.Bold
                 font.letterSpacing: -3
                 color: Qt.rgba(1, 1, 1, 0.9)
+            }
+        }
+
+        // ── now playing (+ synced lyrics) ──
+        Rectangle {
+            id: media
+            readonly property var p: Media.active
+            visible: Config.o.lockMedia && p !== null
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: clockCol.bottom
+            anchors.topMargin: 18
+            width: 400
+            height: mediaCol.implicitHeight + 28
+            radius: 24
+            color: Qt.rgba(0, 0, 0, 0.28)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.08)
+
+            Column {
+                id: mediaCol
+                x: 16; y: 14
+                width: parent.width - 32
+                spacing: 10
+                Item {
+                    width: parent.width
+                    height: 60
+                    ClippingRectangle {
+                        id: art
+                        width: 60; height: 60; radius: 12
+                        color: Qt.rgba(1, 1, 1, 0.1)
+                        Image {
+                            anchors.fill: parent
+                            source: media.p?.trackArtUrl ?? ""
+                            fillMode: Image.PreserveAspectCrop
+                            sourceSize: Qt.size(120, 120)
+                        }
+                        Icon { anchors.centerIn: parent; visible: !(media.p?.trackArtUrl); icon: "music_note"; size: 26; color: Theme.textDim }
+                    }
+                    Column {
+                        anchors.left: art.right
+                        anchors.leftMargin: 12
+                        anchors.right: controls.left
+                        anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Label { width: parent.width; text: media.p?.trackTitle || "Not Playing"; font.pixelSize: 15; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        Label { width: parent.width; text: media.p?.trackArtist || media.p?.identity || ""; font.pixelSize: 13; color: Theme.textDim; elide: Text.ElideRight }
+                    }
+                    Row {
+                        id: controls
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        CircleButton { flat: true; jiggles: false; icon: "skip_previous"; iconSize: 22; implicitWidth: 34; implicitHeight: 34; onClicked: media.p?.previous() }
+                        CircleButton { flat: true; jiggles: false; icon: media.p?.isPlaying ? "pause" : "play_arrow"; iconSize: 26; implicitWidth: 38; implicitHeight: 38; onClicked: media.p?.togglePlaying() }
+                        CircleButton { flat: true; jiggles: false; icon: "skip_next"; iconSize: 22; implicitWidth: 34; implicitHeight: 34; onClicked: media.p?.next() }
+                    }
+                }
+                LyricsBlock {
+                    visible: Lyrics.available
+                    width: parent.width
+                    height: blockH
+                    active: media.visible && Lyrics.available
+                }
             }
         }
 

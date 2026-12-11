@@ -18,6 +18,7 @@ ColumnLayout {
             SSlider { from: 0; to: 60; step: 1; value: page.o.idleLockMinutes; suffix: " min"; onMoved: v => page.o.idleLockMinutes = v }
         }
         SRow { title: "Lock before sleep"; SToggle { checked: page.o.lockBeforeSleep; onToggled: v => page.o.lockBeforeSleep = v } }
+        SRow { title: "Show media"; subtitle: "What's playing, with controls and synced lyrics"; SToggle { checked: page.o.lockMedia; onToggled: v => page.o.lockMedia = v } }
     }
     SGroup {
         title: "Test"

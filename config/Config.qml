@@ -70,6 +70,7 @@ Singleton {
             property bool islandNotifs: true
             property bool islandLyrics: true
             property bool islandCutout: false
+            property bool lockMedia: true           // now playing + lyrics on the lock screen
             property bool islandPrivacy: true
             property real timerEnd: 0          // epoch ms, 0 = no timer running
             property real timerTotal: 0        // seconds
