@@ -68,6 +68,7 @@ PanelWindow {
             Rectangle {
                 anchors.bottom: parent.bottom
                 width: parent.width
+                visible: !root.cutout   // would run through the gap
                 height: 1
                 color: Theme.classic ? "white" : Qt.rgba(1, 1, 1, 0.06)
             }

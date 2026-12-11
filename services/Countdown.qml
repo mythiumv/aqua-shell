@@ -50,4 +50,6 @@ Singleton {
         onTriggered: root._tick()
     }
     Connections { target: Config; function onLoadedChanged() { root._tick() } }
+    onPausedChanged: _tick()
+    Component.onCompleted: _tick()
 }

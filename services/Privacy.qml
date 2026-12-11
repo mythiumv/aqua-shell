@@ -15,14 +15,20 @@ Singleton {
     readonly property bool screen: screencast || Recorder.recording
 
     // live stream of PipeWire changes; any source-output change re-reads the list
+    // restarted when it exits (pipewire-pulse not up yet at login, or restarted later)
     Process {
+        id: sub
         running: true
         command: ["pactl", "subscribe"]
         stdout: SplitParser { onRead: line => { if (line.indexOf("source-output") >= 0) debounce.restart() } }
+        onExited: { root.micApps = []; respawn.restart() }
     }
-    Timer { id: debounce; interval: 200; onTriggered: query.running = true }
+    Timer { id: respawn; interval: 3000; onTriggered: { sub.running = true; debounce.restart() } }
+    Timer { id: debounce; interval: 200; onTriggered: { if (query.running) query.again = true; else query.running = true } }
     Process {
         id: query
+        property bool again: false
+        onExited: if (again) { again = false; running = true }
         running: true
         command: ["sh", "-c", 'printf "[%s,%s]" "$(pactl -f json list source-outputs)" "$(pactl -f json list sources)"']
         stdout: StdioCollector {
