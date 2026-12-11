@@ -102,5 +102,10 @@ ColumnLayout {
                 onPicked: v => page.o.motion = v
             }
         }
+        SRow {
+            title: "Extra smooth"
+            subtitle: "Slower, softer animations everywhere, windows included"
+            SToggle { checked: page.o.motionSmooth; onToggled: v => page.o.motionSmooth = v }
+        }
     }
 }

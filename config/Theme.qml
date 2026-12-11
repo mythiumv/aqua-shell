@@ -50,12 +50,13 @@ Singleton {
     readonly property int gap: 10
 
     // Motion — matched to the Hyprland springs, scaled by the speed setting
-    readonly property real speed: o.motion === "relaxed" ? 1.35 : o.motion === "fast" ? 0.7 : 1.0
+    readonly property bool smooth: o.motionSmooth && !wild   // Extra smooth (Over-exaggerated wins)
+    readonly property real speed: smooth ? 1.7 : o.motion === "relaxed" ? 1.35 : o.motion === "fast" ? 0.7 : 1.0
     readonly property real k: speed * (wild ? 1.7 : 1)
     readonly property int durSpring: Math.round(520 * k)
     readonly property int durSnap: Math.round(340 * k)
     readonly property int durExit: Math.round(200 * speed)
     readonly property int durFade: Math.round(160 * speed)
-    readonly property real overshoot: wild ? 3.4 : 1.25
-    readonly property real popFrom: wild ? 0.35 : 0.86
+    readonly property real overshoot: wild ? 3.4 : smooth ? 0.5 : 1.25
+    readonly property real popFrom: wild ? 0.35 : smooth ? 0.92 : 0.86
 }

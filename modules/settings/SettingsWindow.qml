@@ -31,6 +31,7 @@ FloatingWindow {
         { id: "notifications", title: "Notifications", icon: "notifications", color: "#ff453a", keys: "focus do not disturb banners mute apps" },
         { id: "lock", title: "Lock Screen", icon: "lock", color: "#8e8e93", keys: "lock idle sleep password screen" },
         { id: "recording", title: "Screen Recording", icon: "videocam", color: "#ff453a", keys: "screen record video capture codec bitrate fps resolution av1 h264 h265 hevc" },
+        { id: "mouse", title: "Mouse", icon: "mouse", color: "#8e8e93", keys: "mouse pointer cursor speed sensitivity acceleration scroll natural left handed focus follows theme size" },
         { id: "keyboard", title: "Keyboard", icon: "keyboard", color: "#8e8e93", keys: "shortcuts keybinds hotkeys" },
         { sep: true },
         { id: "fun", title: "Fun", icon: "celebration", color: "#ff9f0a", keys: "motion blur jiggle liquid classic macintosh rainbow party parallax sounds exaggerated" },
@@ -45,7 +46,7 @@ FloatingWindow {
     readonly property var sources: ({
         network: "PageNetwork.qml", sound: "PageSound.qml", appearance: "PageAppearance.qml", wallpaper: "PageWallpaper.qml",
         menubar: "PageMenuBar.qml", island: "PageIsland.qml", dock: "PageDock.qml", notifications: "PageNotifications.qml",
-        lock: "PageLock.qml", recording: "PageRecording.qml", keyboard: "PageKeyboard.qml", fun: "PageFun.qml", about: "PageAbout.qml"
+        lock: "PageLock.qml", recording: "PageRecording.qml", mouse: "PageMouse.qml", keyboard: "PageKeyboard.qml", fun: "PageFun.qml", about: "PageAbout.qml"
     })
 
     FxItem {

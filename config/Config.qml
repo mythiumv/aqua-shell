@@ -31,6 +31,17 @@ Singleton {
             property int radius: 22
             property string font: "Adwaita Sans"
             property string motion: "balanced"      // relaxed | balanced | fast
+            property bool motionSmooth: false       // Extra smooth: slower, softer, windows included
+
+            // Mouse & cursor (defaults = hyprland.lua / libinput as of Phase 6b)
+            property real mouseSpeed: -0.75
+            property string mouseAccel: "adaptive"   // adaptive | flat
+            property real scrollFactor: 1
+            property bool naturalScroll: false
+            property bool leftHanded: false
+            property bool focusFollowsMouse: true
+            property string cursorTheme: "Adwaita"
+            property int cursorSize: 24
             property int blurSize: 8
             property int blurPasses: 3
             property real blurVibrancy: 0.25

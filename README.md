@@ -20,6 +20,9 @@ everything is QML, with no background daemons besides Quickshell itself.
 
 - **Menu bar**: workspaces, focused app name, system tray, clock, and optional CPU / GPU / RAM /
   temperature / network stats (polled only while shown).
+- **Mouse & cursor settings** (Settings → Mouse): pointer speed, flat/adaptive acceleration, scroll
+  speed, natural scrolling, left-handed, focus follows mouse, cursor theme and size, applied live.
+- **Extra smooth** (Settings → Appearance): slower, softer animations everywhere, windows included.
 - **Screen recording** from the Control Center (red dot in the menu bar while recording, click to
   stop). Resolution, frame rate, codec (H.264 / H.265 / AV1) and automatic or manual bitrate in
   Settings → Screen Recording; files go to `~/Videos`. Shutting down from Aqua saves a running recording first; restarting Aqua (or saving one of its QML files, which hot-reloads it) mid-recording loses it.

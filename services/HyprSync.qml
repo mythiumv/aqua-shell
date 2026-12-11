@@ -2,7 +2,9 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import qs.config
+import "hyprsync.js" as H
 
 // Pushes shell settings into Hyprland live, and re-applies them after a config reload:
 //  - blur (Appearance + Fun → blur style)
@@ -28,24 +30,43 @@ Singleton {
         hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4, spring = "aquaWildSlide", style = "slidevert" })
     end`
 
+    // Settings → Mouse
+    readonly property string inputLua: H.inputLua(o)
+    property var cursorThemes: ["Adwaita"]
+    readonly property var cursorArgs: H.cursorArgs(o, cursorThemes)
+    Process {
+        running: true
+        command: ["sh", "-c", 'for d in /usr/share/icons/* "$HOME"/.local/share/icons/* "$HOME"/.icons/*; do [ -d "$d/cursors" ] && basename "$d"; done; true']
+        stdout: StdioCollector { onStreamFinished: { const t = text.split("\n").filter(x => x); if (t.length) root.cursorThemes = Array.from(new Set(t)).sort(); } }
+    }
+
+    // window animation override: Over-exaggerated wins over Extra smooth; none = hyprland.lua's own
+    readonly property string animMode: wild ? "wild" : o.motionSmooth ? "smooth" : ""
+
     function apply() {
         if (!Config.loaded) return;
         Quickshell.execDetached(["hyprctl", "dispatch", lua]);
-        if (wild) Quickshell.execDetached(["hyprctl", "dispatch", wildLua]);
+        Quickshell.execDetached(["hyprctl", "dispatch", inputLua]);
+        Quickshell.execDetached(cursorArgs);
+        if (animMode === "wild") Quickshell.execDetached(["hyprctl", "dispatch", wildLua]);
+        else if (animMode === "smooth") Quickshell.execDetached(["hyprctl", "dispatch", H.smoothLua()]);
     }
-    property bool _wasWild: false
-    onWildChanged: {
+    property string _lastMode: ""
+    onAnimModeChanged: {
         if (!Config.loaded) return;
-        if (wild) debounce.restart();
-        else if (_wasWild) Quickshell.execDetached(["hyprctl", "reload"]);   // back to hyprland.lua's curves
-        _wasWild = wild;
+        // leaving a mode: reload hyprland.lua (restores its curves exactly); configreloaded re-applies the new one
+        if (_lastMode) Quickshell.execDetached(["hyprctl", "reload"]);
+        else debounce.restart();
+        _lastMode = animMode;
     }
     onLuaChanged: debounce.restart()
+    onInputLuaChanged: debounce.restart()
+    onCursorArgsChanged: debounce.restart()
     Timer { id: debounce; interval: 150; onTriggered: root.apply() }
 
     Connections {
         target: Config
-        function onLoadedChanged() { root._wasWild = root.wild; debounce.restart() }
+        function onLoadedChanged() { root._lastMode = root.animMode; debounce.restart() }
     }
     Connections {
         target: Hyprland
