@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import qs.config
 
 // Global UI state
@@ -10,6 +11,7 @@ Singleton {
     property bool launcherOpen: false
     property bool menuOpen: false
     property bool missionOpen: false
+    property string missionMonitor: ""
     property bool windowMenuOpen: false
     property real windowMenuX: 0
     property bool stackOpen: false
@@ -29,7 +31,7 @@ Singleton {
     function closeAll() { ccOpen = false; ncOpen = false; launcherOpen = false; menuOpen = false; missionOpen = false; windowMenuOpen = false; stackOpen = false }
     function toggleStack(x) { const o = !stackOpen; closeAll(); stackX = x; stackOpen = o }
     function toggleWindowMenu(x) { const o = !windowMenuOpen; closeAll(); windowMenuX = x; windowMenuOpen = o }
-    function toggleMission() { const o = !missionOpen; closeAll(); missionOpen = o }
+    function toggleMission() { const o = !missionOpen; closeAll(); missionMonitor = Hyprland.focusedMonitor?.name ?? ""; missionOpen = o }
     function toggleCC() { const o = !ccOpen; closeAll(); ccOpen = o }
     function toggleNC() { const o = !ncOpen; closeAll(); ncOpen = o }
     function toggleLauncher() { const o = !launcherOpen; closeAll(); launcherOpen = o }

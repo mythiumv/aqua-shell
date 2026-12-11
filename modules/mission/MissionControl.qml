@@ -22,7 +22,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    readonly property bool open: Ui.missionOpen && Hyprland.focusedMonitor?.name === screen?.name
+    readonly property bool open: Ui.missionOpen && Ui.missionMonitor === screen?.name   // monitor fixed when opened
     property bool spread: false            // windows in the grid (true) or at their real place (false)
     property var clients: []               // hyprctl clients on this monitor's active workspace
     property var allClients: []            // every client, for the desktop thumbnails
@@ -55,7 +55,8 @@ PanelWindow {
                 win.allClients = mapped;
                 win.clients = mapped.filter(c => c.workspace.id === m.activeWorkspace.id)
                     .sort((a, b) => a.focusHistoryID - b.focusHistoryID).reverse();
-                if (win.open && !win.visible) { win.visible = true; spreadLater.restart(); }
+                // also when reopened mid-close (still visible, spread already false)
+                if (win.open && !win.spread) { win.visible = true; spreadLater.restart(); }
             }
         }
     }
@@ -279,7 +280,7 @@ PanelWindow {
                         const target = dropProbe.over;
                         dropProbe.over = 0;
                         const moved = drag.active || Math.abs(body.x) > 8 || Math.abs(body.y) > 8;
-                        body.x = 0; body.y = 0;
+                        Qt.callLater(() => { body.x = 0; body.y = 0; });   // after drag.active clears, so it animates back
                         if (target && target !== tile.modelData.workspace.id) {
                             win.dispatch(`hl.dsp.window.move({ workspace = ${target}, follow = false, window = "address:${tile.modelData.address}" })`);
                             win.refresh();

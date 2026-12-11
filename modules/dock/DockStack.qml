@@ -13,7 +13,7 @@ import "../../services/mission.js" as M
 AnimatedPanel {
     id: win
     anchors { bottom: true; left: true }
-    margins { bottom: Config.o.dockSize + 30; left: Math.max(6, Ui.stackX - contentWidth / 2) }
+    margins { bottom: Config.o.dockSize + 30; left: Math.min((screen?.width ?? 1920) - contentWidth - 6, Math.max(6, Ui.stackX - contentWidth / 2)) }
     contentWidth: 4 * 92 + 28
     contentHeight: card.height
     open: Ui.stackOpen
@@ -26,7 +26,7 @@ AnimatedPanel {
 
     Process {
         id: query
-        command: ["sh", "-c", 'd=$(xdg-user-dir DOWNLOAD 2>/dev/null); [ -d "$d" ] || d="$HOME/Downloads"; printf "%s\\0" "$d"; find "$d" -maxdepth 1 -type f -printf "%T@ %p\\0" 2>/dev/null; true']
+        command: ["sh", "-c", 'd=$(xdg-user-dir DOWNLOAD 2>/dev/null); { [ -d "$d" ] && [ "$d" != "$HOME" ]; } || d="$HOME/Downloads"; printf "%s\\0" "$d"; find "$d" -maxdepth 1 -type f -printf "%T@ %p\\0" 2>/dev/null; true']
         stdout: StdioCollector {
             onStreamFinished: {
                 const i = text.indexOf("\0");
@@ -79,6 +79,13 @@ AnimatedPanel {
                             sourceSize: Qt.size(104, 104)
                             source: f.kind === "image" ? "file://" + f.modelData.path.split("/").map(encodeURIComponent).join("/")
                                                         : M.kindIcon(f.kind)
+                        }
+                        // undecodable images (heic without plugins, corrupt files): the file icon instead
+                        Image {
+                            anchors.fill: icon
+                            visible: icon.status === Image.Error
+                            source: visible ? M.kindIcon(f.kind) : ""
+                            sourceSize: Qt.size(104, 104)
                         }
                         Label {
                             anchors.top: icon.bottom
