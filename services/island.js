@@ -51,3 +51,8 @@ function micApps(outputs, sources) {
     }
     return out;
 }
+
+function humanTimer(s) {
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = Math.round(s % 60);
+    return [h ? h + " h" : "", m ? m + " min" : "", sec ? sec + " s" : ""].filter(x => x).join(" ");
+}

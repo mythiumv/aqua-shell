@@ -10,6 +10,7 @@ import qs.services
 import qs.widgets
 import "../../services/convert.js" as Convert
 import "../../services/search.js" as Search
+import "../../services/island.js" as IslandJs
 
 // Spotlight: centred search bar that grows into results
 PanelWindow {
@@ -52,6 +53,8 @@ PanelWindow {
         }
         if (!input.text.trim()) return [];
         const r = [];
+        const timer = IslandJs.parseTimer(input.text);
+        if (timer !== null) r.push({ kind: "timer", seconds: timer, icon: "timer", hint: "↵ start", title: "Start a " + IslandJs.humanTimer(timer) + " timer", sub: "Shows on the Dynamic Island" });
         if (calc !== null) r.push({ kind: "calc", title: String(calc), sub: input.text.trim() + " =" });
         if (conv !== null) r.push({ kind: "calc", title: conv.value, sub: conv.label });
         for (const w of Apps.windows(input.text)) {
@@ -88,7 +91,8 @@ PanelWindow {
         // close first so panels the command opens aren't closed by closeAll()
         if (r.kind === "cmd") { Ui.launcherOpen = false; r.cmd.run(); return; }
         if (r.kind === "clip") { Ui.launcherOpen = false; Clip.paste(r.line); return; }
-        if (r.kind === "window") Apps.focusWindow(r.address);
+        if (r.kind === "timer") Countdown.start(r.seconds);
+        else if (r.kind === "window") Apps.focusWindow(r.address);
         else if (r.kind === "app") Apps.launch(r.entry);
         else if (r.kind === "calc") Quickshell.clipboardText = r.title;
         else Qt.openUrlExternally(Config.webSearch + encodeURIComponent(input.text.trim()));

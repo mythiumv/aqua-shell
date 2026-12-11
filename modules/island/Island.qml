@@ -28,6 +28,7 @@ PanelWindow {
     readonly property string mode: (o.islandOsd && osdTimer.running) ? "osd"
         : (o.islandNotifs && peekTimer.running && peek) ? "notif"
         : (Ui.islandExpanded && Media.active) ? "player"
+        : Countdown.running ? "timer"
         : (o.islandMedia && Media.playing) ? "media"
         : "idle"
 
@@ -36,6 +37,7 @@ PanelWindow {
         media:  { w: 232, h: 26 },
         osd:    { w: 300, h: 30 },
         notif:  { w: 360, h: 40 },
+        timer:  { w: 176, h: 26 },
         player: { w: 400, h: 152 + (Lyrics.available ? 70 + 12 : 0) }   // 70 = LyricsBlock.blockH
     })
 
@@ -188,7 +190,7 @@ PanelWindow {
         TapHandler {
             onTapped: {
                 if (win.mode === "notif") { Ui.toggleNC(); peekTimer.stop(); }
-                else if (win.mode !== "player" && Media.active) Ui.islandExpanded = true;
+                else if (win.mode !== "player" && win.mode !== "timer" && Media.active) Ui.islandExpanded = true;
             }
         }
 
@@ -219,6 +221,62 @@ PanelWindow {
                 barHeight: 12
                 color: Theme.green
                 playing: Media.playing
+            }
+        }
+
+        // ── timer: progress ring left, time right; hover swaps the label for pause / cancel ──
+        Item {
+            anchors.fill: parent
+            opacity: win.mode === "timer" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+
+            Canvas {
+                id: ring
+                anchors.left: parent.left
+                anchors.leftMargin: 7
+                anchors.verticalCenter: parent.verticalCenter
+                width: 16; height: 16
+                readonly property real p: Countdown.progress
+                onPChanged: requestPaint()
+                onPaint: {
+                    const c = getContext("2d");
+                    c.reset();
+                    c.lineWidth = 2.4;
+                    c.lineCap = "round";
+                    c.strokeStyle = Qt.rgba(1, 0.62, 0.04, 0.25);
+                    c.beginPath(); c.arc(8, 8, 6.2, 0, 2 * Math.PI); c.stroke();
+                    c.strokeStyle = Theme.orange;
+                    c.beginPath(); c.arc(8, 8, 6.2, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * p); c.stroke();
+                }
+            }
+            Label {
+                anchors.left: ring.right
+                anchors.leftMargin: 7
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !hover.hovered
+                text: Countdown.paused ? "Paused" : "Timer"
+                color: Theme.textDim
+                font.pixelSize: 12
+            }
+            Row {
+                anchors.left: ring.right
+                anchors.leftMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                visible: hover.hovered
+                spacing: 2
+                CircleButton { implicitWidth: 22; implicitHeight: 22; iconSize: 15; flat: true; jiggles: false; icon: Countdown.paused ? "play_arrow" : "pause"; onClicked: Countdown.togglePause() }
+                CircleButton { implicitWidth: 22; implicitHeight: 22; iconSize: 15; flat: true; jiggles: false; icon: "close"; onClicked: Countdown.cancel() }
+            }
+            Label {
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                text: Countdown.label
+                color: Countdown.paused ? Theme.textDim : Theme.orange
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+                font.features: ({ "tnum": 1 })
             }
         }
 

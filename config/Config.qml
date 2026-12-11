@@ -69,6 +69,11 @@ Singleton {
             property bool islandOsd: true
             property bool islandNotifs: true
             property bool islandLyrics: true
+            property bool islandCutout: false
+            property bool islandPrivacy: true
+            property real timerEnd: 0          // epoch ms, 0 = no timer running
+            property real timerTotal: 0        // seconds
+            property real timerPausedLeft: 0   // seconds left while paused
 
             // ── Dock ──
             property bool dockEnabled: true
