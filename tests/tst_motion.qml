@@ -63,4 +63,68 @@ TestCase {
     function test_bezierDurationIsSettle() {
         compare(M.springToBezier(0.5, 0.7).duration, Math.round(M.settleTime(0.5, 0.7) * 1000));
     }
+
+    // ── Task 2: presets, catalog, resolve ──
+    function curveMaxY(c) { let m = 0; for (let i = 1; i < c.length; i += 2) m = Math.max(m, c[i]); return m; }
+
+    function test_presetIdFallback() {
+        compare(M.presetId("hyperos-4"), "hyperos-4");
+        for (const bad of ["ios-27", undefined, 42, '" os.execute', "", null, "constructor", "__proto__"])
+            compare(M.presetId(bad), "hyperos-4", String(bad));
+    }
+    function test_everyPresetHasEveryRole() {
+        compare(M.ROLES, ["open", "close", "fade", "fadeOut", "move", "resize", "press", "tint", "page"]);
+        for (const id in M.PRESETS) {
+            const p = M.PRESETS[id];
+            for (const role of M.ROLES) {
+                const d = p.roles[role];
+                verify(d, id + " lacks " + role);
+                const shapes = (d.qt !== undefined ? 1 : 0) + (d.bezier !== undefined ? 1 : 0) + (d.spring !== undefined ? 1 : 0);
+                compare(shapes, 1, id + "." + role + " must have exactly one shape");
+            }
+            verify(p.roles.resize.physics || p.roles.resize.spring, id + ".resize needs physics");
+        }
+    }
+    function test_catalogHidesTest() {
+        compare(M.catalog(), [{ os: "hyperos", label: "HyperOS", versions: [{ id: "hyperos-4", label: "4" }] }]);
+    }
+    function test_h4Identity() {
+        const ease = { open: "OutBack", close: "InCubic", fade: "Linear", fadeOut: "InQuint", move: "OutCubic",
+                       resize: "OutBack", press: "OutBack", tint: "Linear", page: "OutQuart" };
+        for (const setting of [1.35, 1.0, 0.7]) for (const motionSmooth of [false, true]) for (const wild of [false, true]) {
+            const smooth = motionSmooth && !wild;
+            const speed = smooth ? 1.7 : setting;
+            const m = M.resolve("hyperos-4", { speed: speed, smooth: smooth, wild: wild });
+            const k = speed * (wild ? 1.7 : 1), tag = setting + "/" + motionSmooth + "/" + wild;
+            compare(m.open.duration, Math.round(520 * k), tag);
+            compare(m.move.duration, Math.round(340 * k), tag);
+            compare(m.resize.duration, Math.round(520 * k), tag);
+            compare(m.press.duration, Math.round(300 * k), tag);
+            compare(m.close.duration, Math.round(200 * speed), tag);
+            compare(m.fade.duration, Math.round(160 * speed), tag);
+            compare(m.fadeOut.duration, Math.round(200 * speed), tag);
+            compare(m.tint.duration, Math.round(160 * speed), tag);
+            compare(m.page.duration, Math.round(1000 * speed), tag);
+            compare(m.open.overshoot, wild ? 3.4 : smooth ? 0.5 : 1.25, tag);
+            compare(m.open.popFrom, wild ? 0.35 : smooth ? 0.92 : 0.86, tag);
+            compare(m.resize.stiffness, 300); compare(m.resize.damping, 23.5);
+            for (const r of M.ROLES) { compare(m[r].kind, "qt", tag + r); compare(m[r].easing, ease[r], tag + r); }
+        }
+    }
+    function test_springRoleResolves() {
+        const m = M.resolve("test", { speed: 1, smooth: false, wild: false });
+        compare(m.open.kind, "curve");
+        verify(m.open.spring);
+        compare(m.open.curve.length % 6, 0);
+        compare(m.open.duration, M.springToBezier(0.9, 0.35).duration);
+        verify(curveMaxY(m.open.curve) > 1.1, "test preset is bouncy");
+        const s = M.resolve("test", { speed: 1.7, smooth: true, wild: false });
+        verify(curveMaxY(s.open.curve) <= 1.0005, "smooth removes overshoot");
+        const w = M.resolve("test", { speed: 1, smooth: false, wild: true });
+        compare(w.open.curve, M.springToBezier(0.9, Math.max(0.1, 0.35 * 0.3)).curve);
+    }
+    function test_baseIsH4() {
+        compare(M.resolve("test", { speed: 1 }).press.base, 300);
+        compare(M.resolve("test", { speed: 1 }).page.base, 1000);
+    }
 }

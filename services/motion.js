@@ -63,3 +63,115 @@ function kdToSpring(stiffness, damping) {
     const w0 = Math.sqrt(stiffness);
     return { response: 2 * Math.PI / w0, ratio: damping / (2 * w0) };
 }
+
+// ── Presets ──
+
+var ROLES = ["open", "close", "fade", "fadeOut", "move", "resize", "press", "tint", "page"];
+var QT_EASINGS = ["Linear", "OutBack", "InCubic", "OutCubic", "InQuint", "OutQuart"];
+var OS_ORDER = ["hyperos", "ios", "coloros", "originos", "oneui"];
+// Over-exaggerated stretches these (today's Theme.k); the rest follow speed only
+var WILD_STRETCH = ["open", "move", "resize", "press"];
+
+// A role is one of:
+//   { qt: <QT_EASINGS name>, ms, overshoot? }     a Qt named easing (only Aqua's own baseline uses these)
+//   { bezier: [x1, y1, x2, y2], ms }              a cubic-bezier curve, as curve-based OSes publish them
+//   { spring: { response, ratio } }               a physical spring, as Apple / Xiaomi publish them
+// plus an optional physics: { stiffness, damping } | { response, ratio } for SpringValue users.
+var PRESETS = {
+    "hyperos-4": {
+        os: "hyperos", osLabel: "HyperOS", version: "4",
+        popFrom: 0.86,
+        roles: {
+            open:    { qt: "OutBack",  ms: 520, overshoot: 1.25 },
+            close:   { qt: "InCubic",  ms: 200 },
+            fade:    { qt: "Linear",   ms: 160 },
+            fadeOut: { qt: "InQuint",  ms: 200 },
+            move:    { qt: "OutCubic", ms: 340 },
+            resize:  { qt: "OutBack",  ms: 520, overshoot: 1.25, physics: { stiffness: 300, damping: 23.5 } },
+            press:   { qt: "OutBack",  ms: 300, overshoot: 1.25 },
+            tint:    { qt: "Linear",   ms: 160 },
+            page:    { qt: "OutQuart", ms: 1000 }
+        },
+        hypr: null,   // hyprland.lua's own curves
+        sources: ["Aqua's hand-tuned HyperOS motion (Phase 1 baseline); real HyperOS values arrive in Phase 2"]
+    },
+    // temporary wiring check: slow and very bouncy everywhere (removed at the end of Phase 1)
+    "test": {
+        os: "test", osLabel: "Test", version: "test", hidden: true,
+        popFrom: 0.6,
+        roles: (function () {
+            const r = {};
+            for (const n of ROLES) r[n] = { spring: { response: 0.9, ratio: 0.35 } };
+            return r;
+        })(),
+        hypr: {},
+        sources: ["wiring check"]
+    }
+};
+
+function presetId(id) {
+    return typeof id === "string" && Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : "hyperos-4";
+}
+
+// visible presets grouped by OS, for the Settings picker
+function catalog() {
+    const out = [];
+    for (const os of OS_ORDER) {
+        const versions = [];
+        let label = "";
+        for (const id in PRESETS) {
+            const p = PRESETS[id];
+            if (p.os !== os || p.hidden) continue;
+            label = p.osLabel;
+            versions.push({ id: id, label: p.version });
+        }
+        versions.sort((a, b) => parseFloat(a.label) - parseFloat(b.label));
+        if (versions.length) out.push({ os: os, label: label, versions: versions });
+    }
+    return out;
+}
+
+var _bezierMemo = {};
+function _spring(response, ratio) {
+    const key = response + "|" + ratio;
+    if (!_bezierMemo[key]) _bezierMemo[key] = springToBezier(response, ratio);
+    return _bezierMemo[key];
+}
+
+// preset + Speed / Extra smooth / Over-exaggerated → per-role animation parameters
+//   mods: { speed, smooth, wild } exactly as Theme computes them
+function resolve(id, mods) {
+    mods = mods || {};
+    const speed = Number(mods.speed) > 0 ? Number(mods.speed) : 1;
+    const smooth = !!mods.smooth, wild = !!mods.wild;
+    const p = PRESETS[presetId(id)], base = PRESETS["hyperos-4"].roles;
+    const pop = wild ? 0.35 : smooth ? Math.round((1 - (1 - p.popFrom) * 0.57) * 100) / 100 : p.popFrom;
+    const out = {};
+    for (const role of ROLES) {
+        const d = p.roles[role];
+        const factor = speed * (wild && WILD_STRETCH.indexOf(role) >= 0 ? 1.7 : 1);
+        const r = { kind: "qt", easing: "", curve: [], overshoot: 1.25, base: base[role].ms, ms: 0,
+                    duration: 0, spring: false, stiffness: 0, damping: 0, popFrom: pop };
+        if (d.spring) {
+            let ratio = d.spring.ratio;
+            if (smooth) ratio = Math.max(ratio, 1);
+            if (wild) ratio = Math.max(0.1, ratio * 0.3);
+            const b = _spring(d.spring.response, ratio);
+            r.kind = "curve"; r.curve = b.curve; r.ms = b.duration; r.spring = true;
+        } else if (d.bezier && !(wild && WILD_STRETCH.indexOf(role) >= 0)) {
+            r.kind = "curve"; r.curve = d.bezier.concat([1, 1]); r.ms = d.ms;
+        } else {
+            r.easing = d.qt && QT_EASINGS.indexOf(d.qt) >= 0 ? d.qt : d.qt ? "Linear" : "OutBack";
+            r.ms = d.ms;
+            r.overshoot = wild ? 3.4 : smooth ? 0.5 : (d.overshoot !== undefined ? d.overshoot : 1.25);
+        }
+        r.duration = Math.round(r.ms * factor);
+        const ph = d.physics || (d.spring ? { response: d.spring.response, ratio: d.spring.ratio } : null);
+        if (ph) {
+            const kd = ph.stiffness !== undefined ? ph : springToKD(ph.response, ph.ratio);
+            r.stiffness = kd.stiffness; r.damping = kd.damping;
+        }
+        out[role] = r;
+    }
+    return out;
+}
