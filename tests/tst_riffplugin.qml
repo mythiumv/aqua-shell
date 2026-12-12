@@ -120,6 +120,13 @@ TestCase {
         h.api.tick(); h.api.tick();
         compare(h.last("sync").pos, 11.5);
     }
+    function test_customLyricsLead() {
+        // Riff shows its user-edited lyrics 0.25 s early; match it
+        const h = load({ lyrics: wordLyrics });
+        h.window.state.isCustomLyrics = true;
+        h.api.tick(); h.api.tick();
+        compare(h.last("sync").pos, 10.25);
+    }
     function test_offsetClamped() {
         const h = load({ lyrics: wordLyrics, offsets: { trk1: 99 } });
         h.api.tick(); h.api.tick();

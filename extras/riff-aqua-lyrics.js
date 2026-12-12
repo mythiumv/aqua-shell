@@ -140,7 +140,8 @@ function sendSync() {
   const msg = {
     type: 'sync',
     id: sheet.id,
-    pos: (Number(a.currentTime) || 0) + lyricOffset(currentTrack()),
+    // Riff shows custom (user-edited) lyrics 0.25 s early
+    pos: (Number(a.currentTime) || 0) + lyricOffset(currentTrack()) + (window.state?.isCustomLyrics ? 0.25 : 0),
     rate: Number(a.playbackRate) || 1,
     playing: !a.paused
   };
