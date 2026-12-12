@@ -31,6 +31,11 @@ everything is QML, with no background daemons besides Quickshell itself.
   identical across versions) and OriginOS 5/6/7 (approximated: vivo publishes no values).
   Research and sources: `docs/research/`.
   `qs -c aqua ipc call aqua motion <id>` switches from a terminal (no id lists them).
+- **Signature moves** (Settings → Appearance, on by default): the Control Center opens with the
+  phone's choreography, not just its timing. iOS 27 grows it out of the button you clicked
+  (Liquid Glass), ColorOS 17 / OriginOS / iOS 15–18 / HyperOS cascade its tiles in row by row,
+  and every phone style except Aqua Classic dims and blurs the screen behind it (iOS also
+  shrinks it a little). Edit-mode tiles reflow one after another on the style's spring.
 - **Screen recording** from the Control Center (red dot in the menu bar while recording, click to
   stop). Resolution, frame rate, codec (H.264 / H.265 / AV1) and automatic or manual bitrate in
   Settings → Screen Recording; files go to `~/Videos`. Shutting down from Aqua saves a running recording first; restarting Aqua (or saving one of its QML files, which hot-reloads it) mid-recording loses it.
