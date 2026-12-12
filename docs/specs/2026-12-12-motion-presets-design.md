@@ -4,6 +4,9 @@
 myth is building towards a full visual theme switcher: HyperOS 2–4, iOS 15/18/27, ColorOS 15–17,
 OriginOS 5–7 and One UI 5–9.5. Motion comes first. The goal is that each preset **feels like the real
 phone**: the same timing, springiness, overshoot and exit speed. A preset is not just a speed or a mood.
+myth's bar (2026-12-12): the motion should **genuinely feel like the original, similar and where possible
+identical**. Where an OS publishes or exposes its real curve or spring, the preset uses exactly that
+curve type and those numbers, unrounded; approximations are only for values nobody has published.
 
 This spec covers **timing and physics** only. Signature choreography (iOS 27 notifications sliding in
 from the left, ColorOS 17's "fluid fusion" morphs, OriginOS 7's liquid stretch, and so on) is a later
@@ -76,12 +79,16 @@ Assigned from the current inventory of every animation in the shell.
 |---|---|---|
 | `open` | Panel/dialog/launcher/dock/lock/Claude/About pop-in scale + slide; notification slide-in; settings page slide-in | OutBack, 520 ms, overshoot 1.25, from scale 0.86 |
 | `close` | Panel/dialog/dock exit scale + slide; notification dismiss; lock exit | InCubic, 200 ms (dock 260, Claude ×1.6, lock 260, notif 240: kept as per-site multipliers) |
-| `fadeIn` / `fadeOut` | Opacity on open and close; island content cross-fades (`durFade`) | 60 ms linear in (blur threshold, see AnimatedPanel), InQuint out; fades 160 ms |
+| `fade` | Plain opacity changes in both directions: island cross-fades (`durFade`), notification/lock/dialog fades, AnimatedPanel's 60 ms open fade (blur threshold) | Linear, 160 ms |
+| `fadeOut` | Panel close opacity (stay solid, drop at the end) | InQuint, 200 ms |
 | `move` | Layout moves: CC tiles, notification reflow, Mission Control tiles, island lyric slide, slider and segmented thumbs | OutCubic / OutBack, 340 ms (`durSnap`) |
 | `resize` | Size changes: island pill W/H, CC height, launcher height, lyrics block height, workspace dot | SpringValue k 300 / d 23.5; Spring 420–520 ms |
 | `press` | Button/tile/thumb scale feedback (CircleButton, BigToggle, SButton, CardButton, WallThumb, SSlider knob, PageAppearance swatches) | OutBack 250–320 ms |
 | `tint` | ColorAnimation on hover/press/toggle (120–180 ms) | linear 120–180 ms |
-| `page` | Wallpaper parallax x, Mission Control strip y | OutQuart 1000 ms / OutCubic 340 ms |
+| `page` | Wallpaper parallax x (and Hyprland workspace switches) | OutQuart 1000 ms |
+
+Rule for HyperOS 4 identity: a site goes to the role whose HyperOS 4 easing equals the easing it uses
+today (e.g. today's OutBack layout moves go to `resize`, not `move`).
 
 A role is either:
 - `{ spring: { response, dampingRatio } }`, stored the way the OS publishes it (Apple: response +
@@ -145,6 +152,10 @@ switching while tuning.
 
 ### Where values come from
 Per preset, in this order (recorded in its `sources`):
+HyperOS 4's Phase 1 values are today's hand-tuned Aqua motion (so Phase 1 changes nothing). Phase 2
+researches real HyperOS values and replaces HyperOS 4's table along with 2 and 3; that is the one
+intended change to today's feel, and myth sees it before it ships.
+
 1. **Published by the vendor:**
    - Apple: SwiftUI/UIKit spring defaults and HIG motion
    - Xiaomi: the HyperOS design site and the Folme animation library
