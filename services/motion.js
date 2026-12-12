@@ -440,6 +440,8 @@ function _scaleMoves(moves, speed, smooth, wild) {
                 if (wild) ratio = wildRatio(ratio);
                 const kd = springToKD(v.response * speed, ratio);
                 m[key] = { response: v.response * speed, ratio: ratio, stiffness: kd.stiffness, damping: kd.damping };
+            } else if (key === "responseStep" && typeof v === "number") {
+                m[key] = v * speed;
             } else if (/Ms$/.test(key) && typeof v === "number") {
                 m[key] = Math.round(v * speed);
             } else m[key] = v;
