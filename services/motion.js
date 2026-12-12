@@ -161,6 +161,44 @@ PRESETS["hyperos-4"] = {
     sources: ["same values as hyperos-3: HyperOS 4's published motion changes are choreography (One-Take app transitions, launcher popup menus), not new springs"].concat(HYPEROS_GLASS_SOURCES)
 };
 
+// ── iOS ── docs/research/2026-12-12-motion-hyperos-ios.md
+// Apple publishes its spring model (duration + bounce → response, ratio = 1 - bounce) and the
+// system-default springs of each era, not SpringBoard's per-surface values. Each role uses its
+// era's default spring as the real surface behaves ("tuned (role mapping)").
+var CA_EASE = [0.42, 0, 0.58, 1];      // Core Animation default ease-in-out, 0.25 s
+var CA_EASE_IN = [0.42, 0, 1, 1];
+var IOS_SOURCES = [
+    "Apple WWDC23 'Animate with springs' / SwiftUI Spring: smooth (0.5, bounce 0), snappy (0.5, 0.15), bouncy (0.5, 0.3); ratio = 1 - bounce",
+    "SwiftUI .spring() before iOS 17: response 0.55, damping fraction 0.825; Animation.spring since iOS 17: 0.55, 1.0",
+    "UIKit UIView.animate(springDuration:bounce:) defaults (0.5, 0); Core Animation default timing 0.25 s ease-in-out",
+    "tuned (role mapping): Apple does not publish SpringBoard's per-surface springs"
+];
+function iosPreset(version, popFrom, r) {
+    return {
+        os: "ios", osLabel: "iOS", version: version, popFrom: popFrom, hypr: {},
+        sources: IOS_SOURCES,
+        roles: {
+            open: { spring: r.open }, close: { spring: r.close },
+            fade: { bezier: CA_EASE, ms: 250 }, fadeOut: { bezier: CA_EASE_IN, ms: 200 },
+            move: { spring: r.move }, resize: { spring: r.resize }, press: { spring: r.press },
+            tint: { bezier: CA_EASE, ms: 250 }, page: { spring: { response: 0.5, ratio: 1.0 } }
+        }
+    };
+}
+PRESETS["ios-15"] = iosPreset("15", 0.9, {
+    open: { response: 0.55, ratio: 0.825 }, close: { response: 0.4, ratio: 1.0 },
+    move: { response: 0.55, ratio: 1.0 }, resize: { response: 0.55, ratio: 0.825 }, press: { response: 0.3, ratio: 1.0 }
+});
+PRESETS["ios-18"] = iosPreset("18", 0.9, {
+    open: { response: 0.5, ratio: 0.85 }, close: { response: 0.4, ratio: 1.0 },
+    move: { response: 0.5, ratio: 1.0 }, resize: { response: 0.5, ratio: 0.85 }, press: { response: 0.3, ratio: 1.0 }
+});
+// Liquid Glass (iOS 26+): glass surfaces appear and morph with visible bounce
+PRESETS["ios-27"] = iosPreset("27", 0.85, {
+    open: { response: 0.5, ratio: 0.7 }, close: { response: 0.35, ratio: 0.85 },
+    move: { response: 0.5, ratio: 0.85 }, resize: { response: 0.5, ratio: 0.7 }, press: { response: 0.35, ratio: 0.7 }
+});
+
 function presetId(id) {
     return typeof id === "string" && Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : "hyperos-4";
 }

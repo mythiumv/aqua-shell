@@ -112,7 +112,7 @@ TestCase {
 
     function test_presetIdFallback() {
         compare(M.presetId("hyperos-4"), "hyperos-4");
-        for (const bad of ["ios-27", undefined, 42, '" os.execute', "", null, "constructor", "__proto__"])
+        for (const bad of ["nope-1", undefined, 42, '" os.execute', "", null, "constructor", "__proto__"])
             compare(M.presetId(bad), "hyperos-4", String(bad));
     }
     function test_everyPresetHasEveryRole() {
@@ -278,6 +278,19 @@ TestCase {
     }
     function test_catalogHyperOS() {
         compare(M.catalog().find(o => o.os === "hyperos").versions.map(v => v.id), ["hyperos-2", "hyperos-3", "hyperos-4"]);
+    }
+
+    function test_iosValues() {
+        compare(M.PRESETS["ios-27"].roles.open.spring, { response: 0.5, ratio: 0.7 });
+        compare(M.PRESETS["ios-15"].roles.open.spring, { response: 0.55, ratio: 0.825 });
+        compare(M.PRESETS["ios-18"].roles.move.spring, { response: 0.5, ratio: 1.0 });
+        compare(M.PRESETS["ios-15"].roles.fade.bezier, [0.42, 0, 0.58, 1]);
+        compare(M.PRESETS["ios-15"].roles.fade.ms, 250);
+        compare([M.PRESETS["ios-15"].popFrom, M.PRESETS["ios-18"].popFrom, M.PRESETS["ios-27"].popFrom], [0.9, 0.9, 0.85]);
+    }
+    function test_catalogIOS() {
+        compare(M.catalog().map(o => o.os), ["aqua", "hyperos", "ios"]);
+        compare(M.catalog().find(o => o.os === "ios").versions.map(v => v.label), ["15", "18", "27"]);
     }
 
     function test_baseIsH4() {
