@@ -20,8 +20,10 @@ Item {
     property real epsilon: 0.05
 
     // Settings: speed stretches time; Over-exaggerated keeps the reach but drops most of the damping
-    readonly property real k: stiffness / (Theme.speed * Theme.speed) / (Theme.wild ? 1.6 : 1)
-    readonly property real c: damping / Theme.speed * (Theme.wild ? 0.3 : 1) / (Theme.wild ? 1.26 : 1)
+    // raw: stiffness/damping are used as given (signature-move springs come already scaled)
+    property bool raw: false
+    readonly property real k: raw ? stiffness : stiffness / (Theme.speed * Theme.speed) / (Theme.wild ? 1.6 : 1)
+    readonly property real c: raw ? damping : damping / Theme.speed * (Theme.wild ? 0.3 : 1) / (Theme.wild ? 1.26 : 1)
 
     property bool _ready: false
     Component.onCompleted: { value = target; _ready = true; }
