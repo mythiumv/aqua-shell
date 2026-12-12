@@ -30,7 +30,7 @@ function springStep(t, response, ratio) {
 function settleTime(response, ratio) {
     const w0 = 2 * Math.PI / response;
     const decay = ratio < 1 ? ratio * w0 : w0 * (ratio - Math.sqrt(Math.max(0, ratio * ratio - 1)));
-    const horizon = Math.min(5, 10 / Math.max(decay, 1e-3));
+    const horizon = Math.min(6, 10 / Math.max(decay, 1e-3));
     for (let t = horizon; t > 0; t -= 0.001) {
         const p = springStep(t, response, ratio);
         if (Math.abs(p.x - 1) >= 0.001 || Math.abs(p.v) >= 0.01) return Math.min(horizon, t + 0.001);
@@ -122,6 +122,10 @@ function catalog() {
     return out;
 }
 
+// Over-exaggerated: keep a spring's reach but drop most of its damping (floor keeps it settling
+// within a few seconds, so the curve never has to jump onto the target)
+function wildRatio(ratio) { return Math.max(0.2, ratio * 0.3); }
+
 var _bezierMemo = {};
 function _spring(response, ratio) {
     const key = response + "|" + ratio;
@@ -146,7 +150,7 @@ function resolve(id, mods) {
         if (d.spring) {
             let ratio = d.spring.ratio;
             if (smooth) ratio = Math.max(ratio, 1);
-            if (wild) ratio = Math.max(0.1, ratio * 0.3);
+            if (wild) ratio = wildRatio(ratio);
             const b = _spring(d.spring.response, ratio);
             r.kind = "curve"; r.curve = b.curve; r.ms = b.duration; r.spring = true;
         } else if (d.bezier && !(wild && WILD_STRETCH.indexOf(role) >= 0)) {
@@ -156,7 +160,8 @@ function resolve(id, mods) {
             r.ms = d.ms;
             r.overshoot = wild ? 3.4 : smooth ? 0.5 : (d.overshoot !== undefined ? d.overshoot : 1.25);
         }
-        r.duration = Math.round(r.ms * factor);
+        // a softened spring is already slower; only Speed stretches it, not Over-exaggerated too
+        r.duration = Math.round(r.ms * (r.spring ? speed : factor));
         const ph = d.physics || (d.spring ? { response: d.spring.response, ratio: d.spring.ratio } : null);
         if (ph) {
             const kd = ph.stiffness !== undefined ? ph : springToKD(ph.response, ph.ratio);

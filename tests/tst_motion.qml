@@ -164,7 +164,7 @@ TestCase {
         const s = M.resolve("test", { speed: 1.7, smooth: true, wild: false });
         verify(curveMaxY(s.open.curve) <= 1.0005, "smooth removes overshoot");
         const w = M.resolve("test", { speed: 1, smooth: false, wild: true });
-        compare(w.open.curve, M.springToBezier(0.9, Math.max(0.1, 0.35 * 0.3)).curve);
+        compare(w.open.curve, M.springToBezier(0.9, M.wildRatio(0.35)).curve);
     }
     // ── Task 3: Hyprland ──
     readonly property var leaves: ["windows", "windowsMove", "windowsIn", "layersIn", "windowsOut", "layersOut",
@@ -217,6 +217,24 @@ TestCase {
         const p = M.resolve("test", { speed: 1.35 }).press;
         compare(M.siteDuration(p, 260, true), p.duration);
         compare(M.siteDuration(p, 260, false), p.ms);
+    }
+
+    // Over-exaggerated already softens a spring; it must not also stretch its time (review #2)
+    function test_wildSpringNotStretched() {
+        const w = M.resolve("test", { speed: 1, wild: true });
+        compare(w.open.duration, w.open.ms);
+        verify(w.open.duration < 6000, "wild open " + w.open.duration);
+    }
+    // a spring curve must have settled when it ends: no visible jump onto the target (review #2)
+    function test_wildCurvesEndSettled() {
+        for (const resp of [0.3, 0.5, 0.9]) for (const ratio of [0.35, 0.6, 0.8]) {
+            const w = M.resolve("test", { speed: 1, wild: true });
+            M.PRESETS.test.roles.open = { spring: { response: resp, ratio: ratio } };
+            const r = M.resolve("test", { speed: 1, wild: true }).open;
+            const wildRatio = M.wildRatio(ratio);
+            verify(Math.abs(M.springStep(r.ms / 1000, resp, wildRatio).x - 1) < 0.002, resp + "/" + ratio);
+        }
+        M.PRESETS.test.roles.open = { spring: { response: 0.9, ratio: 0.35 } };
     }
 
     function test_baseIsH4() {
