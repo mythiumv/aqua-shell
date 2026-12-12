@@ -13,8 +13,19 @@ Singleton {
     readonly property bool mic: micApps.length > 0
     // live shares: Hyprland sends one start/stop per share with no id, so count them
     property int casts: 0
-    readonly property bool screencast: casts > 0
-    readonly property bool screen: screencast || Recorder.recording
+    // screenshots (grim, Unisic) are a share that ends within a few ms: only light up once one has lasted
+    property bool screencast: false
+    onCastsChanged: if (casts > 0) settle.start(); else { settle.stop(); screencast = false; }
+    Timer { id: settle; interval: 500; onTriggered: root.screencast = root.casts > 0 }
+    // gpu-screen-recorder grabs the GPU directly, so Hyprland never reports it; look for the process
+    property bool gsr: false
+    readonly property bool screen: screencast || gsr || Recorder.recording
+    Timer { interval: 3000; running: true; repeat: true; triggeredOnStart: true; onTriggered: gsrCheck.running = true }
+    Process {
+        id: gsrCheck
+        command: ["pgrep", "-f", "^([^ ]*/)?gpu-screen-recorder( |$)"]
+        onExited: code => root.gsr = code === 0
+    }
 
     // live stream of PipeWire changes; any source-output change re-reads the list
     // restarted when it exits (pipewire-pulse not up yet at login, or restarted later)
