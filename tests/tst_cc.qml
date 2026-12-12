@@ -8,7 +8,7 @@ TestCase {
     function pos(l) { return l.map(t => [t.id, t.x, t.y]) }
 
     function test_clean() { compare(CC.clean(["x", "focus", "focus", "sound"]), ["focus", "sound"]) }
-    function test_cleanNotArray() { compare(CC.clean(undefined), []) }
+    function test_cleanNotArray() { compare(CC.clean(undefined), CC.DEFAULT); compare(CC.clean("focus"), CC.DEFAULT); compare(CC.clean([]), []) }
     // settings come back from JsonAdapter as a Qt list, not a JS Array
     function test_cleanArrayLike() { compare(CC.clean({ length: 2, 0: "sound", 1: "focus" }), ["sound", "focus"]) }
     function test_layoutDefault() {

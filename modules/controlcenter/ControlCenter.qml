@@ -117,7 +117,8 @@ AnimatedPanel {
                             // − badge
                             Rectangle {
                                 visible: win.editing && !tile.held
-                                x: -7; y: -7
+                                // badge + hit area (6 + 3 px) stay inside the 10 px gap, clear of the next column's tile
+                                x: -6; y: -6
                                 width: 22; height: 22; radius: 11
                                 color: "#3a3a3c"
                                 border.width: 1
@@ -125,7 +126,7 @@ AnimatedPanel {
                                 Rectangle { anchors.centerIn: parent; width: 10; height: 2; radius: 1; color: "white" }
                                 MouseArea {
                                     anchors.fill: parent
-                                    anchors.margins: -4
+                                    anchors.margins: -3
                                     onClicked: Config.o.ccTiles = win.saved.filter(i => i !== tile.modelData)
                                 }
                             }

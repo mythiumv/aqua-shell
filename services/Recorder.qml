@@ -61,7 +61,13 @@ Singleton {
 
     Process {
         id: proc
-        stderr: SplitParser { onRead: line => { if (line.trim()) root._lastErr = line.trim() } }
+        // gsr also logs info lines; keep the last error-looking line, else the last line
+        stderr: SplitParser {
+            onRead: line => {
+                const l = line.trim();
+                if (l && (/error|fail|unable|cannot|denied/i.test(l) || !/error|fail|unable|cannot|denied/i.test(root._lastErr))) root._lastErr = l;
+            }
+        }
         onExited: code => {
             if (code === 0) root._notify("Recording saved", root.file);
             else root._notify("Recording failed", root._lastErr || ("gpu-screen-recorder exited with code " + code));

@@ -6,8 +6,11 @@ var SIZES = { connectivity: "tall", focus: "small", awake: "small", record: "sma
 var HEIGHTS = { small: 74, tall: 158, wide: 72 };
 
 // known ids only, each once (settings may come from an older or newer Aqua)
+var DEFAULT = ["connectivity", "focus", "awake", "record", "power", "sound", "media"];
+
+// a corrupt (non-list) setting falls back to the default layout; an empty list stays empty
 function clean(ids) {
-    if (!ids || typeof ids.length !== "number") return [];
+    if (!ids || typeof ids === "string" || typeof ids.length !== "number") return DEFAULT.slice();
     ids = Array.prototype.slice.call(ids);
     return ids.filter((id, i) => SIZES.hasOwnProperty(id) && ids.indexOf(id) === i);
 }
