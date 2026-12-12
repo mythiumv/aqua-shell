@@ -8,6 +8,7 @@ import qs.services
 import qs.widgets
 import "../../services/cc.js" as CC
 import "../../services/moves.js" as V
+import "../../services/motion.js" as M
 
 AnimatedPanel {
     id: win
@@ -20,6 +21,27 @@ AnimatedPanel {
     onDismissed: Ui.ccOpen = false
     // Signature moves (Theme.move): only the CC takes part this phase
     moves: ["glassMorph", "cascade", "reveal", "elasticReflow"]
+
+    // ── cascade: rows enter top first once the panel passes showAt; all leave together ──
+    readonly property var cas: moveOn("cascade")
+    readonly property var rows: V.rowsOf(slots)
+    readonly property int rowCount: slots.reduce((m, s) => Math.max(m, (rows[s.id] ?? 0) + 1), 0)
+    property bool casOpening: false
+    property real casT0: 0
+    property real casNow: 1e9          // long after the last phase: rows rest at their closed pose
+    property int casPhase: 0           // bumped before a switch so rows keep their current pose
+    function casSwitch(opening) {
+        casPhase++;
+        casOpening = opening; casT0 = Date.now(); casNow = casT0;
+        casClock.running = true; casStop.restart();
+    }
+    onProgressChanged: if (cas && open && !casOpening && progress >= cas.showAt) casSwitch(true)
+    onOpenChanged: if (cas && !open && casOpening) casSwitch(false)
+    FrameAnimation { id: casClock; onTriggered: win.casNow = Date.now() }
+    Timer { id: casStop; interval: 3000; onTriggered: casClock.running = false }
+    // ── elastic reflow: edit-mode tiles move one after another on the style's spring ──
+    readonly property var reflow: moveOn("elasticReflow")
+    readonly property var reflowCurve: reflow ? M.springToBezier(reflow.spring.response, reflow.spring.ratio) : null
     // the button it was opened from, mapped from screen into window coords (window: top 6, right 8)
     readonly property var sourceOnScreen: V.pickSource(Ui.ccSource, Ui.ccSourceLast, Ui.ccButtonRect[screenName] ?? null)
     source: sourceOnScreen && screen ? { x: sourceOnScreen.x - (screen.width - 8 - width), y: sourceOnScreen.y - 6,
@@ -89,8 +111,15 @@ AnimatedPanel {
                         y: slot?.y ?? 0
                         width: slot?.w ?? 0
                         height: slot?.h ?? 0
-                        Behavior on x { Spring {} }
-                        Behavior on y { Spring {} }
+                        readonly property int reflowDelay: win.reflow ? win.reflow.delayMs * Math.max(0, win.slots.indexOf(slot)) : 0
+                        Behavior on x { SequentialAnimation { PauseAnimation { duration: tile.reflowDelay } Spring { custom: win.reflowCurve } } }
+                        Behavior on y { SequentialAnimation { PauseAnimation { duration: tile.reflowDelay } Spring { custom: win.reflowCurve } } }
+                        CascadePose { id: cp; panel: win; row: win.rows[tile.modelData] ?? 0 }
+                        opacity: cp.opacity
+                        transform: [
+                            Scale { origin.x: tile.width / 2; origin.y: tile.height / 2; xScale: cp.scale; yScale: cp.scale },
+                            Translate { y: tile.held ? 0 : cp.y }
+                        ]
 
                         Item {
                             id: body
@@ -179,6 +208,12 @@ AnimatedPanel {
 
             RowLayout {
                 width: 312
+                CascadePose { id: cpBar; panel: win; row: win.rowCount }
+                opacity: cpBar.opacity
+                transform: [
+                    Scale { origin.x: 156; origin.y: 14; xScale: cpBar.scale; yScale: cpBar.scale },
+                    Translate { y: cpBar.y }
+                ]
                 Rectangle {
                     implicitWidth: editLabel.implicitWidth + 24
                     implicitHeight: 28

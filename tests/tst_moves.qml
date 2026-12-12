@@ -64,6 +64,29 @@ TestCase {
         verify(Math.abs(V.glassState(src, card, 0.675, gm).content - 0.5) < 1e-9);
         compare(V.glassState(src, card, 1.08, gm).content, 1, "overshoot stays opaque");
     }
+    // cascade: rows enter top first; reversing starts from wherever a tile is
+    function startPose(row, c) { const r = V.rowStart(row, c); return { scale: r.scale, y: r.y, opacity: 0 } }
+    function test_cascadeRowsInOrder() {
+        const c = M.resolve("coloros-17", {}).moves.cascade;
+        const o = [0, 1, 2].map(r => V.cascadePose(r, c, true, 40, startPose(r, c)).opacity);
+        verify(o[0] > o[1] && o[1] > o[2], JSON.stringify(o));
+        compare(V.cascadePose(2, c, true, 31, startPose(2, c)).opacity, 0, "row 2 waits 32 ms");
+        const h = M.resolve("hyperos-4", {}).moves.cascade;
+        const ys = [0, 1].map(r => V.cascadePose(r, h, true, 60, startPose(r, h)).y);
+        verify(ys[0] > ys[1], "upper row lands first: " + ys);
+    }
+    function test_cascadeReverseMidway() {
+        const c = M.resolve("coloros-17", {}).moves.cascade;
+        const mid = V.cascadePose(1, c, true, 60, startPose(1, c));
+        const closed = V.cascadePose(1, c, false, 3000, mid);
+        compare(closed.opacity, 0);
+        verify(Math.abs(closed.scale - startPose(1, c).scale) < 0.005 && closed.done);
+        const back = V.cascadePose(1, c, true, 3000, V.cascadePose(1, c, false, 50, mid));
+        verify(Math.abs(back.scale - 1) < 0.005 && Math.abs(back.y) < 0.2 && back.opacity > 0.995 && back.done, JSON.stringify(back));
+    }
+    function test_cascadeOffIsRest() {
+        compare(V.cascadePose(3, null, true, 0, null), { scale: 1, y: 0, opacity: 1, done: true });
+    }
     function test_pickSourceFallback() {
         const r = { x: 1, y: 2, w: 30, h: 24 }, z = { x: 5, y: 5, w: 0, h: 24 };
         compare(V.pickSource(r, null, null), r);

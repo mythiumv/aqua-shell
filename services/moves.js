@@ -22,7 +22,7 @@ function rowStart(n, c) {
     const resp = c.spring.response + (c.responseStep || 0) * (n + 1);
     const kd = M.springToKD(resp, c.spring.ratio);
     return { scale: Math.max(0, c.fromScale - (c.scaleStep || 0) * n), y: c.fromY || 0,
-             stiffness: kd.stiffness, damping: kd.damping };
+             response: resp, ratio: c.spring.ratio, stiffness: kd.stiffness, damping: kd.damping };
 }
 
 // source rect → card rect at progress p (springs may overshoot past 1)
@@ -51,4 +51,23 @@ function glassState(src, card, p, gm) {
     const at = gm.contentAt || 0;
     g.content = Math.max(0, Math.min(1, (p - at) / Math.max(0.001, 1 - at)));
     return g;
+}
+
+// cascade pose of row n, t ms after the panel started opening (past showAt) or closing, starting
+// from `from` (the pose it had then). Opening: rows wait staggerMs·n, then spring to rest and
+// fade in. Closing: every row at once back to its start pose, fading out (ColorOS hide has no stagger).
+function cascadePose(n, c, opening, t, from) {
+    if (!c) return { scale: 1, y: 0, opacity: 1, done: true };
+    const r = rowStart(n, c);
+    const delay = opening ? staggerStart(n, c) : 0;
+    const s = Math.max(0, t - delay) / 1000;
+    const fade = opening ? c.fade : c.fadeOut;
+    const u = s > 0 ? M.springStep(s, r.response, r.ratio).x : 0;
+    const a = s > 0 ? M.springStep(s, fade.response, fade.ratio).x : 0;
+    const to = opening ? { scale: 1, y: 0, opacity: 1 } : { scale: r.scale, y: r.y, opacity: 0 };
+    const l = (f, g, k) => f + (g - f) * k;
+    const done = s >= Math.max(M.settleTime(r.response, r.ratio), M.settleTime(fade.response, fade.ratio));
+    return done ? { scale: to.scale, y: to.y, opacity: to.opacity, done: true }
+                : { scale: l(from.scale, to.scale, u), y: l(from.y, to.y, u),
+                    opacity: Math.max(0, Math.min(1, l(from.opacity, to.opacity, a))), done: false };
 }
