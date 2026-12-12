@@ -75,7 +75,7 @@ var OS_ORDER = ["aqua", "hyperos", "ios", "coloros", "originos", "oneui"];
 // Over-exaggerated stretches these (today's Theme.k); the rest follow speed only
 // signature moves (docs/specs/2026-12-12-signature-moves-design.md); params per preset in `moves`,
 // inherited through `extends` (a move set to null is dropped)
-var MOVES = ["glassMorph", "cascade", "reveal", "elasticReflow"];
+var MOVES = ["glassMorph", "cascade", "reveal", "elasticReflow", "islandMorph", "islandSplit"];
 
 var WILD_STRETCH = ["open", "move", "resize", "press"];
 
@@ -328,6 +328,23 @@ PRESETS["originos-6"].moves = {
 PRESETS["originos-5"].extends = "originos-6";
 PRESETS["originos-7"].extends = "originos-6";
 for (const v of ["5", "6", "7", "8", "9.5"]) PRESETS["oneui-" + v].moves = { reveal: { dim: 0.3, blur: true, backdropScale: 1 } };
+
+// ── signature moves: the island (docs/research/2026-12-12-moves-island.md) ──
+// grows in place, old content blurs away bigger, new content sharpens in (iPhone 15 footage, 60 fps)
+PRESETS["ios-18"].moves.islandMorph = { spring: { response: 0.4, ratio: 0.86 }, outMs: 100, outScale: 1.2,
+                                        inStartMs: 100, inMs: 130, inScale: 0.9, blurPx: 8 };
+PRESETS["ios-15"].moves = { islandMorph: null };   // no Dynamic Island before iOS 16
+// same in place, faster, no overshoot (vivo X300 footage, 55 fps)
+PRESETS["originos-6"].moves.islandMorph = { spring: { response: 0.2, ratio: 1 }, outMs: 40, outScale: 1,
+                                            inStartMs: 90, inMs: 110, inScale: 0.95, blurPx: 8 };
+// the expanded view is a card under the pill; the pill empties after it arrives (Xiaomi, 30 fps)
+PRESETS["hyperos-3"].moves = Object.assign({}, HYPEROS_CC_MOVES, {
+    islandSplit: { spring: { response: 0.24, ratio: 0.95 }, gap: 6, pillOutDelayMs: 170, pillOutMs: 200,
+                   inStartMs: 0, inMs: 130, blurPx: 8 } });
+PRESETS["hyperos-2"].moves = { islandSplit: null };   // HyperIsland arrived with HyperOS 3
+// the pill empties first, then a card grows out of it, no bounce (hidden UI, screen recording)
+PRESETS["oneui-9.5"].moves.islandSplit = { spring: { response: 0.28, ratio: 1 }, gap: 6, pillOutDelayMs: 0, pillOutMs: 33,
+                                           inStartMs: 130, inMs: 130, blurPx: 0 };
 
 function presetId(id) {
     return typeof id === "string" && Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : "hyperos-4";

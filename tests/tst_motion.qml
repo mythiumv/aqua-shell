@@ -371,6 +371,26 @@ TestCase {
             for (const k in (p.moves || {})) verify(M.MOVES.indexOf(k) >= 0, id + "." + k);
         }
     }
+    // island phase (docs/research/2026-12-12-moves-island.md)
+    function test_islandMovesValues() {
+        const mv = id => M.resolve(id, {}).moves;
+        const i = mv("ios-18").islandMorph;
+        compare([i.spring.response, i.spring.ratio, i.outMs, i.outScale, i.inStartMs, i.inMs, i.inScale, i.blurPx], [0.4, 0.86, 100, 1.2, 100, 130, 0.9, 8]);
+        compare(mv("ios-27").islandMorph.inMs, 130, "ios-27 inherits");
+        verify(!mv("ios-15").islandMorph, "iOS 15 has no Dynamic Island");
+        const o = mv("originos-6").islandMorph;
+        compare([o.spring.response, o.spring.ratio, o.outMs, o.inStartMs, o.inMs, o.inScale], [0.2, 1, 40, 90, 110, 0.95]);
+        compare(mv("originos-5").islandMorph.outMs, 40); compare(mv("originos-7").islandMorph.outMs, 40);
+        const h = mv("hyperos-3").islandSplit;
+        compare([h.spring.response, h.spring.ratio, h.gap, h.pillOutDelayMs, h.pillOutMs, h.inStartMs, h.inMs, h.blurPx], [0.24, 0.95, 6, 170, 200, 0, 130, 8]);
+        compare(mv("hyperos-4").islandSplit.gap, 6, "hyperos-4 inherits");
+        verify(!mv("hyperos-2").islandSplit, "HyperIsland arrived with HyperOS 3");
+        const u = mv("oneui-9.5").islandSplit;
+        compare([u.spring.response, u.spring.ratio, u.pillOutDelayMs, u.pillOutMs, u.inStartMs, u.inMs, u.blurPx], [0.28, 1, 0, 33, 130, 130, 0]);
+        verify(!mv("oneui-8").islandSplit && !mv("oneui-8").islandMorph);
+        verify(!mv("coloros-17").islandMorph && !mv("coloros-17").islandSplit);
+        verify(!mv("aqua-classic").islandMorph && !mv("aqua-classic").islandSplit);
+    }
     function test_movesValues() {
         const c = M.PRESETS["coloros-17"].moves.cascade;
         compare([c.fromScale, c.scaleStep, c.fromY, c.responseStep, c.staggerMs, c.showAt], [0.8, 0.05, -27, 0.05, 16, 0.86]);
