@@ -39,9 +39,10 @@ PanelWindow {
     onClipModeChanged: if (clipMode) Clip.refresh()
     readonly property var rows: {
         if (clipMode) {
+            if (!Clip.loaded) return [];
             const q = input.text.slice(4).trim().toLowerCase();
             const c = Clip.entries.filter(e => !q || e.preview.toLowerCase().includes(q)).map(e => ({
-                kind: "clip", line: e.line, icon: e.image ? "image" : "content_paste", hint: "↵ paste",
+                kind: "clip", line: e.line, thumb: e.thumb ?? "", icon: e.image ? "image" : "content_paste", hint: "↵ paste",
                 title: e.image ? "Image · " + e.meta : e.preview, sub: ""
             }));
             return c.length ? c : [{ kind: "info", icon: "content_paste_off", hint: " ", title: "Clipboard is empty", sub: "" }];
@@ -81,7 +82,11 @@ PanelWindow {
     Connections {
         target: Ui
         function onLauncherQueryChanged() {
-            if (win.open && Ui.launcherQuery) { input.text = Ui.launcherQuery; Ui.launcherQuery = ""; }
+            if (!win.open || !Ui.launcherQuery) return;
+            // pressing Super+V again while the clipboard is showing closes it
+            if (win.clipMode && Ui.launcherQuery === "clip ") Ui.launcherOpen = false;
+            else input.text = Ui.launcherQuery;
+            Ui.launcherQuery = "";
         }
     }
 
@@ -222,9 +227,24 @@ PanelWindow {
                                 source: row.modelData.kind === "app" ? Quickshell.iconPath(row.modelData.entry.icon, "application-x-executable") : (row.modelData.img ?? "")
                                 asynchronous: true
                             }
+                            ClippingRectangle {
+                                anchors.fill: parent
+                                visible: thumb.status === Image.Ready
+                                radius: 6
+                                color: "transparent"
+                                Image {
+                                    id: thumb
+                                    anchors.fill: parent
+                                    source: row.modelData.thumb ?? ""
+                                    sourceSize: Qt.size(60, 60)
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: false
+                                }
+                            }
                             Rectangle {
                                 anchors.fill: parent
-                                visible: row.modelData.kind !== "app" && !row.modelData.img
+                                visible: row.modelData.kind !== "app" && !row.modelData.img && thumb.status !== Image.Ready
                                 radius: 8
                                 color: row.modelData.kind === "calc" ? Theme.orange : Theme.accent
                                 border.width: row.selected ? 1 : 0
