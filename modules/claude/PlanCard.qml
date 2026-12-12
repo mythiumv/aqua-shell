@@ -33,6 +33,8 @@ Rectangle {
             selectByMouse: true
             wrapMode: TextEdit.Wrap
             textFormat: TextEdit.RichText
+            onLinkActivated: link => { if (C.openableLink(link)) Qt.openUrlExternally(link) }
+            HoverHandler { cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.IBeamCursor }
             text: Claude.mdHtml(C.safeMarkdown(root.req.input.plan || ""))
             color: Theme.text
             font.family: Theme.font

@@ -73,6 +73,11 @@ TestCase {
             '<body><a href="u"><span style=" text-decoration: underline; color:#64d2ff;">x</span></a></body>')
     }
     function test_linkColorLeavesOtherSpans() { compare(C.linkColor('<span style=" color:#0000ff;">x</span>', "#64d2ff"), '<span style=" color:#0000ff;">x</span>') }
+    function test_inlineCodeMono() { compare(C.linkColor("<span style=\" font-family:'monospace';\">x</span>", "#64d2ff"), "<span style=\" font-family:'Adwaita Mono','Noto Sans Mono','monospace';\">x</span>") }
+    function test_openableLink() {
+        verify(C.openableLink("https://x.org/a")); verify(C.openableLink("http://x")); verify(C.openableLink("mailto:a@b.c"))
+        verify(!C.openableLink("file:///etc/passwd")); verify(!C.openableLink("javascript:x")); verify(!C.openableLink("x.org"))
+    }
     function test_linkColorRejectsBadColor() { compare(C.linkColor('<a href="u"><span style=" color:#0000ff;">x</span></a>', 'red;"><img'), '<a href="u"><span style=" color:#0000ff;">x</span></a>') }
     // review fixes (Phase 6a final review)
     function test_noHtmlAcrossBlankLine() { compare(rendered("`a\n\n<b>x</b>\n\n`"), "`a\u2029<b>x</b>\u2029`") }

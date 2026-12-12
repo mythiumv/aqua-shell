@@ -221,8 +221,13 @@ function safeMarkdown(text) {
 function linkColor(html, color) {
     if (!/^#[0-9a-fA-F]{6}$/.test(color)) return html;
     return html.replace(/<body style="[^"]*">/, "<body>")
-        .replace(/(<a [^>]*><span style="[^"]*?color:)#[0-9a-fA-F]{6}/g, "$1" + color);
+        .replace(/(<a [^>]*><span style="[^"]*?color:)#[0-9a-fA-F]{6}/g, "$1" + color)
+        // inline code: Qt doesn't resolve the generic 'monospace' in rich text
+        .replace(/font-family:'monospace';/g, "font-family:'Adwaita Mono','Noto Sans Mono','monospace';");
 }
+
+// links Tide opens when clicked: web and mail only, never local files or app schemes
+function openableLink(url) { return /^(https?:\/\/|mailto:)/i.test(String(url)) }
 
 function toolSummary(name, input) {
     const i = input || {};
