@@ -26,14 +26,14 @@ function springStep(t, response, ratio) {
     return { x: 1 + (r2 * e1 - r1 * e2) / (r1 - r2), v: r1 * r2 * (e1 - e2) / (r1 - r2) };
 }
 
-// first time after which the spring stays within 0.1 % of the target (and nearly still)
+// first time after which the spring stays within 0.5 % of the target (and nearly still)
 function settleTime(response, ratio) {
     const w0 = 2 * Math.PI / response;
     const decay = ratio < 1 ? ratio * w0 : w0 * (ratio - Math.sqrt(Math.max(0, ratio * ratio - 1)));
     const horizon = Math.min(6, 10 / Math.max(decay, 1e-3));
     for (let t = horizon; t > 0; t -= 0.001) {
         const p = springStep(t, response, ratio);
-        if (Math.abs(p.x - 1) >= 0.001 || Math.abs(p.v) >= 0.01) return Math.min(horizon, t + 0.001);
+        if (Math.abs(p.x - 1) >= 0.005 || Math.abs(p.v) >= 0.05) return Math.min(horizon, t + 0.001);
     }
     return 0.001;
 }
@@ -71,7 +71,7 @@ function kdToSpring(stiffness, damping) {
 
 var ROLES = ["open", "close", "fade", "fadeOut", "move", "resize", "press", "tint", "page"];
 var QT_EASINGS = ["Linear", "OutBack", "InCubic", "OutCubic", "InQuint", "OutQuart"];
-var OS_ORDER = ["hyperos", "ios", "coloros", "originos", "oneui"];
+var OS_ORDER = ["aqua", "hyperos", "ios", "coloros", "originos", "oneui"];
 // Over-exaggerated stretches these (today's Theme.k); the rest follow speed only
 var WILD_STRETCH = ["open", "move", "resize", "press"];
 
@@ -81,8 +81,10 @@ var WILD_STRETCH = ["open", "move", "resize", "press"];
 //   { spring: { response, ratio } }               a physical spring, as Apple / Xiaomi publish them
 // plus an optional physics: { stiffness, damping } | { response, ratio } for SpringValue users.
 var PRESETS = {
-    "hyperos-4": {
-        os: "hyperos", osLabel: "HyperOS", version: "4",
+    // Aqua's own hand-tuned motion (Phase 1's "HyperOS 4"): the base every call site's duration
+    // is written against
+    "aqua-classic": {
+        os: "aqua", osLabel: "Aqua", version: "Classic",
         popFrom: 0.86,
         roles: {
             open:    { qt: "OutBack",  ms: 520, overshoot: 1.25 },
@@ -96,9 +98,12 @@ var PRESETS = {
             page:    { qt: "OutQuart", ms: 1000 }
         },
         hypr: null,   // hyprland.lua's own curves
-        sources: ["Aqua's hand-tuned HyperOS motion (Phase 1 baseline); real HyperOS values arrive in Phase 2"]
+        sources: ["Aqua's own hand-tuned HyperOS-like motion (the Phase 1 baseline)"]
     }
 };
+
+// until the real HyperOS 4 values land (Phase 2 Task 3)
+PRESETS["hyperos-4"] = Object.assign({}, PRESETS["aqua-classic"], { os: "hyperos", osLabel: "HyperOS", version: "4", sources: ["same values as aqua-classic (temporary)"] });
 
 function presetId(id) {
     return typeof id === "string" && Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : "hyperos-4";
@@ -116,7 +121,8 @@ function catalog() {
             label = p.osLabel;
             versions.push({ id: id, label: p.version });
         }
-        versions.sort((a, b) => parseFloat(a.label) - parseFloat(b.label));
+        // numeric versions ascending; named ones (Classic) first
+        versions.sort((a, b) => (parseFloat(a.label) || -1) - (parseFloat(b.label) || -1));
         if (versions.length) out.push({ os: os, label: label, versions: versions });
     }
     return out;
@@ -139,7 +145,7 @@ function resolve(id, mods) {
     mods = mods || {};
     const speed = Number(mods.speed) > 0 ? Number(mods.speed) : 1;
     const smooth = !!mods.smooth, wild = !!mods.wild;
-    const p = PRESETS[presetId(id)], base = PRESETS["hyperos-4"].roles;
+    const p = PRESETS[presetId(id)], base = PRESETS["aqua-classic"].roles;
     const pop = wild ? 0.35 : smooth ? Math.round((1 - (1 - p.popFrom) * 0.57) * 100) / 100 : p.popFrom;
     const out = {};
     for (const role of ROLES) {
@@ -197,6 +203,8 @@ var HYPR_LEAVES = [
 function hyprLua(id) {
     const pid = presetId(id);
     if (pid !== id || !PRESETS[pid].hypr) return "";
+    // Hyprland can't play Qt's named easings; such a preset keeps hyprland.lua's curves
+    for (const role of ROLES) if (PRESETS[pid].roles[role].qt) return "";
     const m = resolve(pid, { speed: 1 });
     const popin = Math.round(_num(m.open.popFrom * 100, 10, 100));
     let lua = "function()\n";

@@ -38,7 +38,7 @@ TestCase {
     // ── Task 1: spring math ──
     function test_stepEnds() {
         compare(M.springStep(0, 0.5, 0.8).x, 0);
-        verify(Math.abs(M.springStep(M.settleTime(0.5, 0.8), 0.5, 0.8).x - 1) < 0.001);
+        verify(Math.abs(M.springStep(M.settleTime(0.5, 0.8), 0.5, 0.8).x - 1) < 0.005);
     }
     function test_overshootPeak() {
         const z = 0.5;
@@ -52,7 +52,7 @@ TestCase {
             for (let i = 0; i <= 3000; i++) verify(M.springStep(i / 1000, 0.5, z).x <= 1.0005);
             const T = M.settleTime(0.5, z);
             verify(T > 0 && T < 5, "settle " + T);
-            verify(Math.abs(M.springStep(T, 0.5, z).x - 1) < 0.001);
+            verify(Math.abs(M.springStep(T, 0.5, z).x - 1) < 0.005);
         }
     }
     function test_kdRoundTrip() {
@@ -129,15 +129,17 @@ TestCase {
         }
     }
     function test_catalogHidesTest() {
-        compare(M.catalog(), [{ os: "hyperos", label: "HyperOS", versions: [{ id: "hyperos-4", label: "4" }] }]);
+        const c = M.catalog();
+        compare(c[0], { os: "aqua", label: "Aqua", versions: [{ id: "aqua-classic", label: "Classic" }] });
+        verify(!c.some(o => o.os === "test"), "hidden presets stay out of the picker");
     }
-    function test_h4Identity() {
+    function test_classicIdentity() {
         const ease = { open: "OutBack", close: "InCubic", fade: "Linear", fadeOut: "InQuint", move: "OutCubic",
                        resize: "OutBack", press: "OutBack", tint: "Linear", page: "OutQuart" };
         for (const setting of [1.35, 1.0, 0.7]) for (const motionSmooth of [false, true]) for (const wild of [false, true]) {
             const smooth = motionSmooth && !wild;
             const speed = smooth ? 1.7 : setting;
-            const m = M.resolve("hyperos-4", { speed: speed, smooth: smooth, wild: wild });
+            const m = M.resolve("aqua-classic", { speed: speed, smooth: smooth, wild: wild });
             const k = speed * (wild ? 1.7 : 1), tag = setting + "/" + motionSmooth + "/" + wild;
             compare(m.open.duration, Math.round(520 * k), tag);
             compare(m.move.duration, Math.round(340 * k), tag);
@@ -169,7 +171,7 @@ TestCase {
     // ── Task 3: Hyprland ──
     readonly property var leaves: ["windows", "windowsMove", "windowsIn", "layersIn", "windowsOut", "layersOut",
         "fadeIn", "fadeLayersIn", "fadeOut", "fadeLayersOut", "layers", "workspaces", "specialWorkspace"]
-    function test_hyprLuaH4Empty() { compare(M.hyprLua("hyperos-4"), "") }
+    function test_hyprLuaClassicEmpty() { compare(M.hyprLua("aqua-classic"), "") }
     function test_hyprLuaRejectsUnknown() { compare(M.hyprLua('x" os.execute("rm")'), "") }
     function test_hyprLuaTest() {
         const s = M.hyprLua("test");
@@ -205,12 +207,12 @@ TestCase {
 
     // ── Task 4: per-site durations ──
     function test_siteDurationH4() {
-        const r = M.resolve("hyperos-4", { speed: 1.35 }).press;
+        const r = M.resolve("aqua-classic", { speed: 1.35 }).press;
         compare(M.siteDuration(r, 260, true), Math.round(260 * 1.35));
         compare(M.siteDuration(r, NaN, true), Math.round(300 * 1.35));
     }
     function test_fixedSiteIgnoresSpeed() {
-        const r = M.resolve("hyperos-4", { speed: 1.35 }).press;
+        const r = M.resolve("aqua-classic", { speed: 1.35 }).press;
         compare(M.siteDuration(r, 260, false), 260);
     }
     function test_siteDurationSpring() {
@@ -232,11 +234,21 @@ TestCase {
             M.PRESETS.test.roles.open = { spring: { response: resp, ratio: ratio } };
             const r = M.resolve("test", { speed: 1, wild: true }).open;
             const wildRatio = M.wildRatio(ratio);
-            verify(Math.abs(M.springStep(r.ms / 1000, resp, wildRatio).x - 1) < 0.002, resp + "/" + ratio);
+            verify(Math.abs(M.springStep(r.ms / 1000, resp, wildRatio).x - 1) < 0.006, resp + "/" + ratio);
         }
         M.PRESETS.test.roles.open = { spring: { response: 0.9, ratio: 0.35 } };
     }
 
+    // fades must never be springs: an underdamped fade would cross 0 early and hide a panel
+    function test_fadesAreNotSprings() {
+        for (const id in M.PRESETS) {
+            if (id === "test") continue;
+            for (const r of ["fade", "fadeOut"]) verify(!M.PRESETS[id].roles[r].spring, id + "." + r);
+        }
+    }
+    function test_baseIsClassic() {
+        compare(M.resolve("test", { speed: 1 }).open.base, M.PRESETS["aqua-classic"].roles.open.ms);
+    }
     function test_baseIsH4() {
         compare(M.resolve("test", { speed: 1 }).press.base, 300);
         compare(M.resolve("test", { speed: 1 }).page.base, 1000);
