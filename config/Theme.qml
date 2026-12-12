@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import "../services/motion.js" as M
 
 // Apple (macOS Sequoia / iOS 18) dark materials + HyperOS-style motion, driven by settings
 Singleton {
@@ -49,14 +50,28 @@ Singleton {
     readonly property int radiusModule: classic ? 2 : Math.round(o.radius * 0.73)
     readonly property int gap: 10
 
-    // Motion — matched to the Hyprland springs, scaled by the speed setting
+    // Motion — Animation style preset (services/motion.js) resolved into roles, scaled by the
+    // Speed setting, Extra smooth and Over-exaggerated. Widgets bind to roles via RoleAnim/RoleColor.
     readonly property bool smooth: o.motionSmooth && !wild   // Extra smooth (Over-exaggerated wins)
     readonly property real speed: smooth ? 1.7 : o.motion === "relaxed" ? 1.35 : o.motion === "fast" ? 0.7 : 1.0
     readonly property real k: speed * (wild ? 1.7 : 1)
-    readonly property int durSpring: Math.round(520 * k)
-    readonly property int durSnap: Math.round(340 * k)
-    readonly property int durExit: Math.round(200 * speed)
-    readonly property int durFade: Math.round(160 * speed)
-    readonly property real overshoot: wild ? 3.4 : smooth ? 0.5 : 1.25
-    readonly property real popFrom: wild ? 0.35 : smooth ? 0.92 : 0.86
+    readonly property string motionStyle: M.presetId(o.motionStyle)
+    readonly property var m: M.resolve(motionStyle, { speed: speed, smooth: smooth, wild: wild })
+    function easing(name) {
+        switch (name) {
+        case "OutBack": return Easing.OutBack;
+        case "InCubic": return Easing.InCubic;
+        case "OutCubic": return Easing.OutCubic;
+        case "InQuint": return Easing.InQuint;
+        case "OutQuart": return Easing.OutQuart;
+        default: return Easing.Linear;
+        }
+    }
+    // older tokens, now read from the roles
+    readonly property int durSpring: m.open.duration
+    readonly property int durSnap: m.move.duration
+    readonly property int durExit: m.close.duration
+    readonly property int durFade: m.fade.duration
+    readonly property real overshoot: m.open.overshoot
+    readonly property real popFrom: m.open.popFrom
 }

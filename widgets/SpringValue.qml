@@ -11,9 +11,12 @@ Item {
     property real target: 0
     property real value: 0
     property real velocity: 0
-    // defaults = Hyprland "hyperBounce" (k 300, d 23.5): ~5 % overshoot
-    property real stiffness: 300
-    property real damping: 23.5
+    // physics from the Animation style's motion role (HyperOS 4 resize = hyperBounce);
+    // setting stiffness/damping explicitly opts out (dock magnification, focus glide)
+    property string role: "resize"
+    readonly property var _r: (Theme.m[role]?.stiffness ?? 0) > 0 ? Theme.m[role] : Theme.m.resize
+    property real stiffness: _r.stiffness
+    property real damping: _r.damping
     property real epsilon: 0.05
 
     // Settings: speed stretches time; Over-exaggerated keeps the reach but drops most of the damping

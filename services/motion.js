@@ -222,3 +222,12 @@ function hyprLua(id) {
     }
     return lua + "end";
 }
+
+// Duration at one call site. ms = what the site uses under HyperOS 4 (NaN = the role's base).
+// Curve-based roles keep the site's proportion to the base; a physical spring is the same
+// everywhere, as on the real OS. speedScaled = false keeps sites that ignore Speed today fixed.
+function siteDuration(r, ms, speedScaled) {
+    if (r.spring) return speedScaled ? r.duration : r.ms;
+    const site = isNaN(ms) ? r.base : ms;
+    return Math.round(site / r.base * (speedScaled ? r.duration : r.ms));
+}

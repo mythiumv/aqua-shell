@@ -1,0 +1,22 @@
+import QtQuick
+import qs.config
+import "../services/motion.js" as M
+
+// A ColorAnimation driven by a motion role of the current Animation style (Theme.m).
+//   role: open | close | fade | fadeOut | move | resize | press | tint | page
+//   ms: this site's duration under HyperOS 4 (default: the role's), kept in proportion for
+//       curve-based styles; spring styles use the spring's own time
+//   speedScaled: false for sites that ignore the Speed setting
+//   overshootOverride: this site's OutBack overshoot (Qt-easing styles only)
+ColorAnimation {
+    id: a
+    property string role: "tint"
+    property real ms: NaN
+    property bool speedScaled: true
+    property real overshootOverride: NaN
+    readonly property var r: Theme.m[role] ?? Theme.m.open
+    duration: M.siteDuration(r, ms, speedScaled)
+    easing.type: r.kind === "qt" ? Theme.easing(r.easing) : Easing.BezierSpline
+    easing.bezierCurve: r.curve
+    easing.overshoot: isNaN(overshootOverride) ? r.overshoot : overshootOverride
+}

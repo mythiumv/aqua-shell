@@ -160,6 +160,22 @@ TestCase {
         }
     }
 
+    // ── Task 4: per-site durations ──
+    function test_siteDurationH4() {
+        const r = M.resolve("hyperos-4", { speed: 1.35 }).press;
+        compare(M.siteDuration(r, 260, true), Math.round(260 * 1.35));
+        compare(M.siteDuration(r, NaN, true), Math.round(300 * 1.35));
+    }
+    function test_fixedSiteIgnoresSpeed() {
+        const r = M.resolve("hyperos-4", { speed: 1.35 }).press;
+        compare(M.siteDuration(r, 260, false), 260);
+    }
+    function test_siteDurationSpring() {
+        const p = M.resolve("test", { speed: 1.35 }).press;
+        compare(M.siteDuration(p, 260, true), p.duration);
+        compare(M.siteDuration(p, 260, false), p.ms);
+    }
+
     function test_baseIsH4() {
         compare(M.resolve("test", { speed: 1 }).press.base, 300);
         compare(M.resolve("test", { speed: 1 }).page.base, 1000);

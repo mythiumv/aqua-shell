@@ -1,8 +1,4 @@
 import QtQuick
-import qs.config
 
-// Crisp "hyperSnap" motion: fast decel, no visible overshoot
-NumberAnimation {
-    duration: Theme.durSnap
-    easing.type: Easing.OutCubic
-}
+// Quick glide (today's OutCubic) — the "move" motion role; set role/ms per site
+RoleAnim { role: "move" }
