@@ -87,18 +87,18 @@ AnimatedPanel {
                 now: clock.date.getTime()
             }
             add: Transition {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
-                NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: Theme.durSpring; easing.type: Easing.OutBack }
+                RoleAnim { property: "opacity"; from: 0; to: 1; role: "fade"; ms: 200; speedScaled: false }
+                RoleAnim { property: "scale"; from: 0.9; to: 1; role: "open"; overshootOverride: 1.70158 }
             }
             remove: Transition {
                 ParallelAnimation {
-                    NumberAnimation { property: "x"; to: 380; duration: 240; easing.type: Easing.InCubic }
-                    NumberAnimation { property: "opacity"; to: 0; duration: 240 }
+                    RoleAnim { property: "x"; to: 380; role: "close"; ms: 240; speedScaled: false }
+                    RoleAnim { property: "opacity"; to: 0; role: "fade"; ms: 240; speedScaled: false }
                 }
             }
             displaced: Transition {
-                NumberAnimation { properties: "x,y"; duration: Theme.durSnap; easing.type: Easing.OutBack; easing.overshoot: 1.0 }
-                NumberAnimation { property: "opacity"; to: 1; duration: 150 }
+                RoleAnim { properties: "x,y"; role: "resize"; ms: 340; overshootOverride: 1.0 }
+                RoleAnim { property: "opacity"; to: 1; role: "fade"; ms: 150; speedScaled: false }
             }
         }
     }

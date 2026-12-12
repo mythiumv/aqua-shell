@@ -93,28 +93,17 @@ PanelWindow {
             id: slide
             x: win.open ? 0 : win.slideX
             Behavior on x {
-                NumberAnimation {
-                    duration: win.open ? Theme.durSpring : Theme.durExit
-                    easing.type: win.open ? Easing.OutBack : Easing.InCubic
-                    easing.overshoot: 1.1
-                }
+                RoleAnim { role: win.open ? "open" : "close"; overshootOverride: 1.1 }
             }
         }]
         Behavior on scale {
-            NumberAnimation {
-                duration: win.open ? Theme.durSpring : Theme.durExit
-                easing.type: win.open ? Easing.OutBack : Easing.InCubic
-                easing.overshoot: Theme.overshoot
-            }
+            RoleAnim { role: win.open ? "open" : "close" }
         }
         // Hyprland only blurs pixels above ignore_alpha (0.3), so a long fade makes the frost pop
         // in/out halfway through. Reach full opacity almost at once on open; on close stay solid
         // while shrinking and drop only at the very end.
         Behavior on opacity {
-            NumberAnimation {
-                duration: win.open ? 60 : Theme.durExit
-                easing.type: win.open ? Easing.Linear : Easing.InQuint
-            }
+            RoleAnim { role: win.open ? "fade" : "fadeOut"; ms: win.open ? 60 : NaN; speedScaled: !win.open }
         }
         onOpacityChanged: if (opacity === 0 && !win.open) win.visible = false
     }

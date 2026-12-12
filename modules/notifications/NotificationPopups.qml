@@ -38,7 +38,7 @@ PanelWindow {
             spacing: 8
             interactive: false
             opacity: Ui.ncOpen ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity { RoleAnim { role: "fade"; ms: 150; speedScaled: false } }
 
             model: ScriptModel { values: Notifs.popups.filter(n => !!n) }
 
@@ -66,19 +66,19 @@ PanelWindow {
 
             add: Transition {
                 ParallelAnimation {
-                    NumberAnimation { property: "x"; from: 380; to: 0; duration: Theme.durSpring; easing.type: Easing.OutBack; easing.overshoot: 1.05 }
-                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 }
+                    RoleAnim { property: "x"; from: 380; to: 0; role: "open"; overshootOverride: 1.05 }
+                    RoleAnim { property: "opacity"; from: 0; to: 1; role: "fade"; ms: 200; speedScaled: false }
                 }
             }
             remove: Transition {
                 ParallelAnimation {
-                    NumberAnimation { property: "x"; to: 380; duration: 240; easing.type: Easing.InCubic }
-                    NumberAnimation { property: "opacity"; to: 0; duration: 240 }
+                    RoleAnim { property: "x"; to: 380; role: "close"; ms: 240; speedScaled: false }
+                    RoleAnim { property: "opacity"; to: 0; role: "fade"; ms: 240; speedScaled: false }
                 }
             }
             displaced: Transition {
-                NumberAnimation { properties: "x,y"; duration: Theme.durSnap; easing.type: Easing.OutBack; easing.overshoot: 1.0 }
-                NumberAnimation { property: "opacity"; to: 1; duration: 150 }
+                RoleAnim { properties: "x,y"; role: "resize"; ms: 340; overshootOverride: 1.0 }
+                RoleAnim { property: "opacity"; to: 1; role: "fade"; ms: 150; speedScaled: false }
             }
         }
     }

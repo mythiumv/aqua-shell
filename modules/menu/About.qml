@@ -74,8 +74,8 @@ PanelWindow {
             color: Qt.rgba(0.14, 0.14, 0.15, 0.7)
             scale: win.open ? 1 : 0.88
             opacity: win.open ? 1 : 0
-            Behavior on scale { NumberAnimation { duration: win.open ? Theme.durSpring : Theme.durExit; easing.type: win.open ? Easing.OutBack : Easing.InCubic; easing.overshoot: Theme.overshoot } }
-            Behavior on opacity { NumberAnimation { duration: win.open ? 160 : Theme.durExit } }
+            Behavior on scale { RoleAnim { role: win.open ? "open" : "close" } }
+            Behavior on opacity { RoleAnim { role: "fade"; ms: win.open ? 160 : 200; speedScaled: !win.open } }
             onOpacityChanged: if (opacity === 0 && !win.open) win.visible = false
 
             CircleButton {

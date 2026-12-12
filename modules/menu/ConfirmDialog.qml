@@ -54,7 +54,7 @@ PanelWindow {
         anchors.fill: parent
         color: "black"
         opacity: win.open ? 0.35 : 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { RoleAnim { role: "fade"; ms: 200; speedScaled: false } }
         onOpacityChanged: if (opacity === 0 && !win.open) win.visible = false
         MouseArea { anchors.fill: parent; onClicked: win.cancel() }
     }
@@ -80,8 +80,8 @@ PanelWindow {
             color: Qt.rgba(0.16, 0.16, 0.17, 0.72)
             scale: win.open ? 1 : 0.85
             opacity: win.open ? 1 : 0
-            Behavior on scale { NumberAnimation { duration: win.open ? Theme.durSpring : Theme.durExit; easing.type: win.open ? Easing.OutBack : Easing.InCubic; easing.overshoot: Theme.overshoot } }
-            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on scale { RoleAnim { role: win.open ? "open" : "close" } }
+            Behavior on opacity { RoleAnim { role: "fade"; ms: 160; speedScaled: false } }
 
             ColumnLayout {
                 id: col

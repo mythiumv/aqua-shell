@@ -158,7 +158,7 @@ FloatingWindow {
                 height: 1
                 color: Qt.rgba(0, 0, 0, 0.35)
                 opacity: flick.contentY > 2 ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity { RoleAnim { role: "fade"; ms: 150; speedScaled: false } }
             }
 
             Flickable {
@@ -183,8 +183,8 @@ FloatingWindow {
 
                     ParallelAnimation {
                         id: enter
-                        NumberAnimation { target: loader; property: "opacity"; from: 0; to: 1; duration: 180 }
-                        NumberAnimation { target: loader; property: "y"; from: 26; to: 8; duration: Theme.durSpring; easing.type: Easing.OutBack; easing.overshoot: Theme.overshoot * 0.8 }
+                        RoleAnim { target: loader; property: "opacity"; from: 0; to: 1; role: "fade"; ms: 180; speedScaled: false }
+                        RoleAnim { target: loader; property: "y"; from: 26; to: 8; role: "open"; overshootOverride: Theme.overshoot * 0.8 }
                     }
                 }
             }
@@ -200,7 +200,7 @@ FloatingWindow {
                 visible: flick.visibleArea.heightRatio < 1
                 color: Qt.rgba(1, 1, 1, 0.25)
                 opacity: flick.moving ? 1 : 0.35
-                Behavior on opacity { NumberAnimation { duration: 300 } }
+                Behavior on opacity { RoleAnim { role: "fade"; ms: 300; speedScaled: false } }
             }
         }
     }

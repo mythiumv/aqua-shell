@@ -125,13 +125,13 @@ PanelWindow {
             height: 58 + (list.count > 0 ? list.height + 17 : 0)
             radius: 22
             clip: true
-            Behavior on height { Spring { duration: 420 } }
+            Behavior on height { Spring { ms: 420; speedScaled: false } }
 
             transformOrigin: Item.Top
             scale: win.open ? 1 : 0.92
             opacity: win.open ? 1 : 0
-            Behavior on scale { NumberAnimation { duration: win.open ? Theme.durSpring : Theme.durExit; easing.type: win.open ? Easing.OutBack : Easing.InCubic; easing.overshoot: Theme.overshoot } }
-            Behavior on opacity { NumberAnimation { duration: win.open ? 160 : Theme.durExit } }
+            Behavior on scale { RoleAnim { role: win.open ? "open" : "close" } }
+            Behavior on opacity { RoleAnim { role: "fade"; ms: win.open ? 160 : 200; speedScaled: !win.open } }
             onOpacityChanged: if (opacity === 0 && !win.open) win.visible = false
 
             // search field

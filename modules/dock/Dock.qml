@@ -111,11 +111,7 @@ PanelWindow {
             id: dockSlide
             y: win.shown ? 0 : win.maxSize + 40
             Behavior on y {
-                NumberAnimation {
-                    duration: win.shown ? Theme.durSpring : 260
-                    easing.type: win.shown ? Easing.OutBack : Easing.InCubic
-                    easing.overshoot: 1.1
-                }
+                RoleAnim { role: win.shown ? "open" : "close"; ms: win.shown ? NaN : 260; speedScaled: win.shown; overshootOverride: 1.1 }
             }
         }
 

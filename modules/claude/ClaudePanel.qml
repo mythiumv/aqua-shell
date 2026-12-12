@@ -31,11 +31,7 @@ PanelWindow {
         height: win.open ? parent.height : 0
         clip: true
         Behavior on height {
-            NumberAnimation {
-                duration: win.open ? Theme.durSpring : Math.round(Theme.durExit * 1.6)
-                easing.type: win.open ? Easing.OutBack : Easing.InCubic
-                easing.overshoot: Theme.wild ? 1.6 : 0.5
-            }
+            RoleAnim { role: win.open ? "open" : "close"; ms: win.open ? NaN : 320; overshootOverride: Theme.wild ? 1.6 : 0.5 }
         }
         opacity: height > 1 ? 1 : 0
         onHeightChanged: if (height === 0 && !win.open) win.visible = false

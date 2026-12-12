@@ -246,7 +246,7 @@ Item {
                     icon: pam.active ? "progress_activity" : "arrow_forward"
                     iconSize: 17
                     opacity: input.text ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity { RoleAnim { role: "fade"; ms: 150; speedScaled: false } }
                     onClicked: root.submit()
                 }
             }
@@ -266,13 +266,13 @@ Item {
 
     ParallelAnimation {
         id: intro
-        NumberAnimation { target: content; property: "opacity"; to: 1; duration: 300 }
-        NumberAnimation { target: content; property: "scale"; to: 1; duration: Theme.durSpring; easing.type: Easing.OutBack; easing.overshoot: 1.0 }
+        RoleAnim { target: content; property: "opacity"; to: 1; role: "fade"; ms: 300; speedScaled: false }
+        RoleAnim { target: content; property: "scale"; to: 1; role: "open"; overshootOverride: 1.0 }
     }
     ParallelAnimation {
         id: out
-        NumberAnimation { target: content; property: "opacity"; to: 0; duration: 220 }
-        NumberAnimation { target: content; property: "scale"; to: 1.08; duration: 260; easing.type: Easing.InCubic }
+        RoleAnim { target: content; property: "opacity"; to: 0; role: "fade"; ms: 220; speedScaled: false }
+        RoleAnim { target: content; property: "scale"; to: 1.08; role: "close"; ms: 260; speedScaled: false }
         onFinished: root.unlocked()
     }
     SequentialAnimation {
