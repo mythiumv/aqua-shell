@@ -14,12 +14,14 @@ NumberAnimation {
     property real ms: NaN
     property bool speedScaled: true
     property real overshootOverride: NaN
+    // fadeOut only: hold solid while the close motion runs, then fade (motion.js resolve)
+    property bool held: false
     readonly property var r: Theme.m[role] ?? Theme.m.open
     function _check() { if (!Theme.m[role]) console.warn("RoleAnim: unknown motion role", role) }
     onRoleChanged: _check()
     Component.onCompleted: _check()
-    duration: M.siteDuration(r, ms, speedScaled)
+    duration: held && r.heldDuration ? r.heldDuration : M.siteDuration(r, ms, speedScaled)
     easing.type: r.kind === "qt" ? Theme.easing(r.easing) : Easing.BezierSpline
-    easing.bezierCurve: r.curve
+    easing.bezierCurve: held && r.heldCurve ? r.heldCurve : r.curve
     easing.overshoot: isNaN(overshootOverride) ? r.overshoot : overshootOverride
 }

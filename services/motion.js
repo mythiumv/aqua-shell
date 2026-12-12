@@ -269,6 +269,15 @@ function resolve(id, mods) {
         }
         out[role] = r;
     }
+    // Panel close opacity (AnimatedPanel): Hyprland blurs only pixels above 30 % alpha, so the
+    // frost would vanish mid-close. Hold solid for the close motion, then play the preset's fade.
+    const f = out.fadeOut, hold = Math.max(0, out.close.duration - f.duration);
+    f.heldDuration = f.duration + hold;
+    if (f.kind === "curve") {
+        const h = hold / f.heldDuration, sc = 1 - h;
+        f.heldCurve = hold <= 0 ? f.curve : [h / 3, 0, 2 * h / 3, 0, h, 0].concat(
+            f.curve.map((v, i) => i % 2 ? v : Math.round((h + sc * v) * 1e5) / 1e5));
+    }
     return out;
 }
 

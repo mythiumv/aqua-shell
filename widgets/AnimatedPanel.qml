@@ -108,7 +108,7 @@ PanelWindow {
         // while shrinking and drop only at the very end.
         Behavior on opacity {
             id: bo
-            RoleAnim { role: bo.targetValue === 1 ? "fade" : "fadeOut"; ms: bo.targetValue === 1 ? 60 : NaN; speedScaled: bo.targetValue !== 1 }
+            RoleAnim { role: bo.targetValue === 1 ? "fade" : "fadeOut"; ms: bo.targetValue === 1 ? 60 : NaN; speedScaled: bo.targetValue !== 1; held: bo.targetValue !== 1 }
         }
         onOpacityChanged: if (opacity === 0 && !win.open) win.visible = false
     }

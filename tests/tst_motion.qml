@@ -293,6 +293,23 @@ TestCase {
         compare(M.catalog().find(o => o.os === "ios").versions.map(v => v.label), ["15", "18", "27"]);
     }
 
+    // review #1: Hyprland blurs only pixels above 30 % alpha, so a panel's close fade must hold
+    // solid while the close motion runs and play the preset's fade only at the end
+    function test_fadeOutHeldUntilCloseEnds() {
+        for (const id in M.PRESETS) for (const mods of [{}, { speed: 0.7 }, { smooth: true }, { wild: true }]) {
+            const m = M.resolve(id, mods), f = m.fadeOut, tag = id + JSON.stringify(mods);
+            verify(f.heldDuration >= m.close.duration, tag + " lasts as long as the close");
+            if (f.kind === "qt") { compare(f.heldDuration, Math.max(m.close.duration, f.duration), tag); continue; }
+            const hold = f.heldDuration - f.duration;
+            if (hold <= 0) { compare(f.heldCurve, f.curve, tag); continue; }
+            const h = hold / f.heldDuration;
+            compare([f.heldCurve[1], f.heldCurve[3], f.heldCurve[5]], [0, 0, 0], tag + " holds");
+            verify(Math.abs(f.heldCurve[4] - h) < 1e-4, tag + " hold ends at " + h);
+            compare(f.heldCurve.length, f.curve.length + 6, tag);
+            compare(f.heldCurve.slice(-2), [1, 1], tag);
+        }
+    }
+
     function test_baseIsH4() {
         compare(M.resolve("test", { speed: 1 }).press.base, 300);
         compare(M.resolve("test", { speed: 1 }).page.base, 1000);
