@@ -40,8 +40,8 @@ TestCase {
         compare(M.fileKind("a.PNG"), "image"); compare(M.fileKind("clip.mp4"), "video");
         compare(M.fileKind("song.flac"), "audio"); compare(M.fileKind("x.pdf"), "pdf");
         compare(M.fileKind("x.tar.zst"), "archive"); compare(M.fileKind("notes.md"), "text");
-        compare(M.fileKind("Makefile"), "file"); compare(M.kindIcon("pdf"), "file:///usr/share/icons/Adwaita/scalable/mimetypes/x-office-document.svg");
-        compare(M.kindIcon("nope"), "file:///usr/share/icons/Adwaita/scalable/mimetypes/text-x-generic.svg");
+        compare(M.fileKind("Makefile"), "file"); compare(M.kindIcon("pdf"), "application-pdf"); compare(M.kindIcon("archive"), "package-x-generic");
+        compare(M.kindIcon("nope"), "text-x-generic");
     }
     function test_parseRecent() {
         const t = "1700000000.5 /h/Downloads/old.txt\0" + "1800000000.1 /h/Downloads/new file \"q\".png\0"

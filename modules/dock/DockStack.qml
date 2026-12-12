@@ -78,13 +78,13 @@ AnimatedPanel {
                             asynchronous: true
                             sourceSize: Qt.size(104, 104)
                             source: f.kind === "image" ? "file://" + f.modelData.path.split("/").map(encodeURIComponent).join("/")
-                                                        : M.kindIcon(f.kind)
+                                                        : Quickshell.iconPath(M.kindIcon(f.kind), "text-x-generic")
                         }
                         // undecodable images (heic without plugins, corrupt files): the file icon instead
                         Image {
                             anchors.fill: icon
                             visible: icon.status === Image.Error
-                            source: visible ? M.kindIcon(f.kind) : ""
+                            source: visible ? Quickshell.iconPath(M.kindIcon(f.kind), "text-x-generic") : ""
                             sourceSize: Qt.size(104, 104)
                         }
                         Label {

@@ -42,10 +42,9 @@ var KINDS = {
     archive: ["zip", "7z", "rar", "tar", "gz", "xz", "zst", "bz2", "tgz"],
     text: ["txt", "md", "log", "json", "csv", "conf", "ini", "toml", "yaml", "yml"]
 };
-// Adwaita's own SVGs: always installed with GTK, whatever icon theme Qt resolves (or fails to)
-var ADW = "file:///usr/share/icons/Adwaita/scalable/mimetypes/";
-var ICONS = { image: "image-x-generic", video: "video-x-generic", audio: "audio-x-generic", pdf: "x-office-document",
-              archive: "application-x-generic", text: "text-x-generic", file: "text-x-generic" };
+// freedesktop icon names, resolved through the user's icon theme (Quickshell.iconPath)
+var ICONS = { image: "image-x-generic", video: "video-x-generic", audio: "audio-x-generic", pdf: "application-pdf",
+              archive: "package-x-generic", text: "text-x-generic", file: "text-x-generic" };
 
 function fileKind(name) {
     const dot = name.lastIndexOf(".");
@@ -54,7 +53,7 @@ function fileKind(name) {
     for (const k in KINDS) if (KINDS[k].indexOf(ext) >= 0) return k;
     return "file";
 }
-function kindIcon(kind) { return ADW + (ICONS[kind] || "text-x-generic") + ".svg"; }
+function kindIcon(kind) { return ICONS[kind] || "text-x-generic"; }
 
 // find DIR -maxdepth 1 -type f -printf '%T@ %p\0' → newest 12 visible files
 function parseRecent(text) {

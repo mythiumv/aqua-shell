@@ -182,7 +182,7 @@ PanelWindow {
                         Image {
                             anchors.fill: parent
                             anchors.margins: parent.width * 0.04
-                            source: cell.sep ? "" : cell.modelData.stack ? "file:///usr/share/icons/Adwaita/scalable/places/folder-download.svg"
+                            source: cell.sep ? "" : cell.modelData.stack ? Quickshell.iconPath("folder-download", "folder")
                                   : Quickshell.iconPath(cell.modelData.entry?.icon ?? cell.modelData.appId, "application-x-executable")
                             sourceSize: Qt.size(128, 128)
                             smooth: true
