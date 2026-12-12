@@ -40,12 +40,15 @@ function settleTime(response, ratio) {
 
 function r5(n) { return Math.round(n * 1e5) / 1e5; }
 
-// the spring as a Qt easing.bezierCurve (12 Hermite segments) over its settle duration
+// the spring as a Qt easing.bezierCurve over its settle duration: 10 cubic Hermite segments,
+// denser at the start where a spring moves fastest. Qt's BezierSpline hangs or crashes with 12+
+// segments (tests/tst_motion.qml pins the limit).
+var SPRING_SEGMENTS = 10;
 function springToBezier(response, ratio) {
-    const T = settleTime(response, ratio), N = 12, h = 1 / N, curve = [];
+    const T = settleTime(response, ratio), N = SPRING_SEGMENTS, curve = [];
     let u0 = 0, p0 = springStep(0, response, ratio);
     for (let i = 1; i <= N; i++) {
-        const u1 = i * h, p1 = springStep(u1 * T, response, ratio);
+        const u1 = Math.pow(i / N, 1.5), h = u1 - u0, p1 = springStep(u1 * T, response, ratio);
         const y0 = p0.x, d0 = p0.v * T, y1 = i === N ? 1 : p1.x, d1 = p1.v * T;
         curve.push(r5(u0 + h / 3), r5(y0 + h / 3 * d0), r5(u1 - h / 3), r5(y1 - h / 3 * d1),
                    i === N ? 1 : r5(u1), i === N ? 1 : r5(y1));

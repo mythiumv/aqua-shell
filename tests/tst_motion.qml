@@ -14,6 +14,18 @@ TestCase {
         };
     }
 
+    // Qt must be able to play every spring curve (12+ segments hung / crashed the shell)
+    Item {
+        id: player
+        property real v: 0
+        property var curve: M.springToBezier(0.9, 0.35).curve
+        Behavior on v { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: player.curve } }
+    }
+    function test_qtPlaysSpringCurve() {
+        player.v = 1;
+        tryCompare(player, "v", 1, 1000);
+    }
+
     // ── Task 1: spring math ──
     function test_stepEnds() {
         compare(M.springStep(0, 0.5, 0.8).x, 0);
@@ -59,6 +71,28 @@ TestCase {
             }
             p0 = { x: k[4], y: k[5] };
         }
+    }
+    // Qt's Easing.BezierSpline hangs or segfaults with 12+ segments (found 2026-12-12; 11 is fine)
+    function test_bezierStaysUnderQtSegmentLimit() {
+        for (const sp of [[0.9, 0.35], [0.5, 0.7], [0.3, 0.5], [0.4, 1.0], [0.55, 0.825]])
+            verify(M.springToBezier(sp[0], sp[1]).curve.length / 6 <= 10, sp);
+    }
+    function fitError(resp, ratio) {
+        const b = M.springToBezier(resp, ratio), c = b.curve, T = b.duration / 1000;
+        let p0 = { x: 0, y: 0 }, worst = 0;
+        for (let i = 0; i < c.length; i += 6) {
+            const k = c.slice(i, i + 6);
+            for (let j = 0; j <= 50; j++) {
+                const p = seg(p0, k, j / 50);
+                worst = Math.max(worst, Math.abs(p.y - M.springStep(p.x * T, resp, ratio).x));
+            }
+            p0 = { x: k[4], y: k[5] };
+        }
+        return worst;
+    }
+    function test_bezierFitBouncy() {
+        for (const sp of [[0.9, 0.35], [0.3, 0.5], [0.4, 1.0], [0.55, 0.825], [0.5, 0.7]])
+            verify(fitError(sp[0], sp[1]) < 0.01, sp + " error " + fitError(sp[0], sp[1]));
     }
     function test_bezierDurationIsSettle() {
         compare(M.springToBezier(0.5, 0.7).duration, Math.round(M.settleTime(0.5, 0.7) * 1000));
