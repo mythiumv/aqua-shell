@@ -21,7 +21,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "aqua-island"
     WlrLayershell.layer: WlrLayer.Top
-    mask: Region { item: pill }
+    mask: Region { item: pill; Region { item: card } }
 
     property var peek: null
     readonly property Item pillItem: pill   // the bar's cut-out follows it
@@ -57,7 +57,16 @@ PanelWindow {
     readonly property bool liquid: o.funLiquidIsland
 
     // ── signature moves (not with the Liquid island: the goo owns the body) ──
-    readonly property var move: liquid ? null : Theme.move("islandMorph")
+    readonly property var split: liquid ? null : Theme.move("islandSplit")
+    readonly property var move: liquid ? null : (Theme.move("islandMorph") ?? split)
+    // islandSplit: the expanded player is a card under the pill; the card's own content leaves at once
+    readonly property bool carded: !!split && mode === "player"
+    readonly property var cardMove: split ? Object.assign({}, split, { pillOutDelayMs: 0, pillOutMs: split.inMs }) : null
+    // the pill keeps its size while its content leaves (HyperOS), then goes back to idle
+    property bool pillHold: false
+    onCardedChanged: { pillHold = carded && (split?.pillOutDelayMs ?? 0) > 0; if (pillHold) pillHoldTimer.restart(); }
+    Timer { id: pillHoldTimer; interval: (win.split?.pillOutDelayMs ?? 0) + (win.split?.pillOutMs ?? 0); onTriggered: win.pillHold = false }
+    readonly property string pillMode: carded ? (pillHold ? "media" : "idle") : mode
     property real moveNow: 0
     function kick() { moveNow = Date.now(); moveClock.running = true; moveStop.interval = V.contentDoneAt(move) + 50; moveStop.restart(); }
     FrameAnimation { id: moveClock; onTriggered: win.moveNow = Date.now() }
@@ -164,14 +173,37 @@ PanelWindow {
         fragmentShader: Qt.resolvedUrl("../../shaders/goo.frag.qsb")
     }
 
+    // ── islandSplit: the expanded player as a card under the pill (HyperOS 3/4, One UI 9.5) ──
+    SpringValue { id: cardProg; target: win.carded ? 1 : 0; raw: true; epsilon: 0.002
+                  stiffness: win.split ? win.split.spring.stiffness : 300; damping: win.split ? win.split.spring.damping : 30 }
+    Rectangle {
+        id: card
+        readonly property var from: ({ x: (win.width - win.sizes.idle.w) / 2, y: pill.y, w: win.sizes.idle.w, h: win.sizes.idle.h })
+        readonly property var g: V.splitCard(from, { x: (win.width - win.sizes.player.w) / 2, w: win.sizes.player.w, h: win.sizes.player.h },
+                                             cardProg.value, win.split?.gap ?? 6)
+        visible: !!win.split && cardProg.value > 0.002
+        x: g.x; y: g.y; width: g.w; height: g.h
+        radius: Math.min(height / 2, 32)
+        color: "black"
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, 0.06)
+        clip: true
+        HoverHandler {
+            onHoveredChanged: {
+                if (hovered) collapseTimer.stop();
+                else if (Ui.islandExpanded && !pill.hovered) collapseTimer.restart();
+            }
+        }
+    }
+
     Rectangle {
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
         y: 3
         readonly property bool hovered: hover.hovered
-        readonly property int grow: hovered && (win.mode === "idle" || win.mode === "media") ? 8 : 0
-        readonly property real tw: win.sizes[win.mode].w + grow + win.dotRoom
-        readonly property real th: win.sizes[win.mode].h + grow / 4
+        readonly property int grow: hovered && (win.pillMode === "idle" || win.pillMode === "media") ? 8 : 0
+        readonly property real tw: win.sizes[win.pillMode].w + grow + win.dotRoom
+        readonly property real th: win.sizes[win.pillMode].h + grow / 4
         // morphs between states with the spring; Liquid mode adds jelly on top
         // physics springs (velocity carries through interruptions, e.g. OSD during a morph)
         SpringValue { id: springW; target: pill.tw; raw: !!win.move
@@ -394,7 +426,8 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: 16
             // signature move islandMorph: blurred, scaled crossfade (plain fade without it)
-            IslandPose { id: pose_player; island: win; shown: win.mode === "player" }
+            IslandPose { id: pose_player; island: win; shown: win.mode === "player"; move: win.split ? win.cardMove : win.move }
+            parent: win.split ? card : pill
             opacity: pose_player.opacity
             scale: pose_player.scale
             visible: opacity > 0

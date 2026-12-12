@@ -10,7 +10,7 @@ QtObject {
     property bool shown: false
     property var from: shown ? ({ opacity: 1, scale: 1, blur: 0 }) : ({ opacity: 0, scale: 1, blur: 0 })
     property real t0: -1e9
-    readonly property var move: island ? island.move : null
+    property var move: island ? island.move : null   // a layer may use other params (the split card)
     readonly property var pose: move ? V.contentPose(shown, island.moveNow - t0, move, from) : null
     readonly property real opacity: pose ? pose.opacity : (shown ? 1 : 0)
     readonly property real scale: pose ? pose.scale : 1
