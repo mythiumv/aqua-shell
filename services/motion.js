@@ -102,8 +102,64 @@ var PRESETS = {
     }
 };
 
-// until the real HyperOS 4 values land (Phase 2 Task 3)
-PRESETS["hyperos-4"] = Object.assign({}, PRESETS["aqua-classic"], { os: "hyperos", osLabel: "HyperOS", version: "4", sources: ["same values as aqua-classic (temporary)"] });
+// ── HyperOS (Folme) ── docs/research/2026-12-12-motion-hyperos-ios.md
+// Values from miuix (github.com/compose-miuix-ui/miuix), the open-source Compose recreation of
+// HyperOS components and Folme springs: "classic" = HyperOS 2, "glass" = HyperOS 3.
+var OUT_CUBIC = [1 / 3, 1, 2 / 3, 1];          // Android DecelerateInterpolator(1.5) = 1-(1-t)^3, exact
+var K438 = 2 * Math.PI / Math.sqrt(438.6);     // Compose spring stiffness 438.6 as a response (0.300 s)
+
+PRESETS["hyperos-2"] = {
+    os: "hyperos", osLabel: "HyperOS", version: "2",
+    popFrom: 0.8,
+    roles: {
+        open:    { spring: { response: K438, ratio: 0.9 } },
+        close:   { bezier: OUT_CUBIC, ms: 200 },
+        fade:    { bezier: OUT_CUBIC, ms: 300 },
+        fadeOut: { bezier: OUT_CUBIC, ms: 250 },
+        move:    { spring: { response: 2 * Math.PI / Math.sqrt(322.2), ratio: 32.31 / (2 * Math.sqrt(322.2)) } },
+        resize:  { spring: { response: 0.38, ratio: 0.9 } },
+        press:   { spring: { response: 2 * Math.PI / Math.sqrt(600), ratio: 0.8 } },
+        tint:    { spring: { response: K438, ratio: 0.99 } },
+        page:    { spring: { response: 2 * Math.PI / Math.sqrt(322.2), ratio: 32.31 / (2 * Math.sqrt(322.2)) } }
+    },
+    hypr: {},
+    sources: [
+        "miuix MiuixPopupUtils: dialog/popup scale-in from 0.8 on spring(0.9, k 438.6)",
+        "miuix DialogMotion.Default: exit 200 ms DecelerateEasing(1.5); dim 300 ms in, 250 ms out",
+        "miuix PagerNavigationSpringSpec: k 322.2, d 32.31 (move, page)",
+        "miuix SheetSlideSpec (0.9, 0.38) (resize); SinkFeedback spring(0.8, k 600) (press)",
+        "miuix Switch TrackColorSpring (0.99, k 438.6) (tint)"
+    ]
+};
+
+var HYPEROS_GLASS_ROLES = {
+    open:    { spring: { response: 0.28, ratio: 0.8 } },
+    close:   { spring: { response: 0.2, ratio: 0.95 } },
+    fade:    { bezier: [0, 0, 1, 1], ms: 150 },
+    fadeOut: { bezier: [0, 0, 1, 1], ms: 150 },
+    move:    { spring: { response: 0.35, ratio: 0.95 } },
+    resize:  { spring: { response: 0.4, ratio: 0.7 } },
+    press:   { spring: { response: 0.3, ratio: 0.99 } },
+    tint:    { bezier: [0.33, 0, 0.67, 1], ms: 150 },
+    page:    { spring: { response: 2 * Math.PI / Math.sqrt(322.2), ratio: 32.31 / (2 * Math.sqrt(322.2)) } }
+};
+var HYPEROS_GLASS_SOURCES = [
+    "miuix GlassMotion: popupEnter (0.8, 0.28), popupExit (0.95, 0.2), default (0.95, 0.35), navIndicator (0.7, 0.4), pressUp (0.99, 0.3), fadeOut 150 ms linear, navContent 150 ms (0.33, 0, 0.67, 1)",
+    "miuix DialogMotion: centred panel starts 60 px smaller, never below 0.8 (0.85 for a ~400 px panel)",
+    "miuix PagerNavigationSpringSpec: k 322.2, d 32.31 (page)"
+];
+
+PRESETS["hyperos-3"] = {
+    os: "hyperos", osLabel: "HyperOS", version: "3",
+    popFrom: 0.85, roles: HYPEROS_GLASS_ROLES, hypr: {},
+    sources: HYPEROS_GLASS_SOURCES
+};
+
+PRESETS["hyperos-4"] = {
+    os: "hyperos", osLabel: "HyperOS", version: "4",
+    popFrom: 0.85, roles: HYPEROS_GLASS_ROLES, hypr: {},
+    sources: ["same values as hyperos-3: HyperOS 4's published motion changes are choreography (One-Take app transitions, launcher popup menus), not new springs"].concat(HYPEROS_GLASS_SOURCES)
+};
 
 function presetId(id) {
     return typeof id === "string" && Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : "hyperos-4";

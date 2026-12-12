@@ -249,6 +249,37 @@ TestCase {
     function test_baseIsClassic() {
         compare(M.resolve("test", { speed: 1 }).open.base, M.PRESETS["aqua-classic"].roles.open.ms);
     }
+    // ── Phase 2: real presets ──
+    function near(a, b) { return Math.abs(a - b) < 1e-4; }
+    function test_hyperosValues() {
+        const h2 = M.PRESETS["hyperos-2"], h3 = M.PRESETS["hyperos-3"], h4 = M.PRESETS["hyperos-4"];
+        verify(near(h2.roles.open.spring.ratio, 0.9) && near(h2.roles.open.spring.response, 2 * Math.PI / Math.sqrt(438.6)));
+        compare(h2.roles.close.bezier, [1 / 3, 1, 2 / 3, 1]); compare(h2.roles.close.ms, 200);
+        compare(h3.roles.close.spring, { response: 0.2, ratio: 0.95 });
+        compare(h3.roles.open.spring, { response: 0.28, ratio: 0.8 });
+        compare([h2.popFrom, h3.popFrom, h4.popFrom], [0.8, 0.85, 0.85]);
+        verify(h2.hypr && h3.hypr && h4.hypr);
+    }
+    // presets with identical motion must say so in their sources
+    function test_identicalPresetsDeclared() {
+        const ids = Object.keys(M.PRESETS).filter(i => i !== "test");
+        for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+            const a = M.PRESETS[ids[i]], b = M.PRESETS[ids[j]];
+            if (JSON.stringify(a.roles) !== JSON.stringify(b.roles) || a.popFrom !== b.popFrom) continue;
+            for (const p of [a, b]) if (p === b) verify(p.sources.some(x => x.indexOf("same values as") >= 0), ids[j] + " = " + ids[i]);
+        }
+    }
+    function test_hyprLuaAllPresets() {
+        for (const id in M.PRESETS) {
+            if (!M.PRESETS[id].hypr) continue;
+            const s = M.hyprLua(id);
+            for (const l of leaves) verify(s.indexOf('leaf = "' + l + '"') > 0, id + " " + l);
+        }
+    }
+    function test_catalogHyperOS() {
+        compare(M.catalog().find(o => o.os === "hyperos").versions.map(v => v.id), ["hyperos-2", "hyperos-3", "hyperos-4"]);
+    }
+
     function test_baseIsH4() {
         compare(M.resolve("test", { speed: 1 }).press.base, 300);
         compare(M.resolve("test", { speed: 1 }).page.base, 1000);
