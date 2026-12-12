@@ -24,13 +24,16 @@ PanelWindow {
     // 0 → 1 open progress on the style's open/close springs; keeps velocity when reversed
     readonly property real progress: prog.value
     SpringValue { id: prog; role: win.open ? "open" : "close"; target: win.open ? 1 : 0; epsilon: 0.002 }
+    // glass morph: the panel's card grows out of the source instead of popping (the panel draws it)
+    readonly property bool morphing: !!moveOn("glassMorph") && !!source
+    readonly property var sourceInBody: source ? { x: source.x - body.x, y: source.y - body.y, w: source.w, h: source.h } : null
     default property alias content: body.data
 
     // Size of the panel itself. The window adds room on the sides it grows toward,
     // so springy overshoot isn't clipped; that room ignores input (see mask).
     property real contentWidth: 0
     property real contentHeight: 0
-    readonly property real room: Theme.wild ? 0.3 : Config.o.funSquash ? 0.14 : 0.04   // squash overshoots by ~10%
+    readonly property real room: Theme.wild ? 0.3 : Config.o.funSquash ? 0.14 : moveOn("glassMorph") ? 0.08 : 0.04   // squash overshoots by ~10%; a glass morph ~5%
     readonly property bool growsLeft: origin === Item.TopRight || origin === Item.Right || origin === Item.BottomRight
     readonly property bool growsUp: origin === Item.BottomLeft || origin === Item.Bottom || origin === Item.BottomRight
     readonly property int padX: Math.ceil(contentWidth * room)
@@ -73,7 +76,7 @@ PanelWindow {
         Keys.onEscapePressed: win.dismissed()
 
         transformOrigin: win.origin
-        scale: win.open ? 1 : Theme.popFrom
+        scale: win.open || win.morphing ? 1 : Theme.popFrom
         opacity: win.open ? 1 : 0
         // Fun → Squash & stretch: flattens wide as it lands, springs tall, then settles
         SequentialAnimation {

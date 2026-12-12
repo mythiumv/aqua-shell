@@ -41,3 +41,14 @@ function pickSource(clicked, last, button) {
 function moveOn(list, id, params) {
     return list && list.indexOf(id) >= 0 && params ? params : null;
 }
+
+// glass morph at progress p: the card's rect and radius (from the source's pill) and the
+// content's opacity; null when there is no source or the move is off (plain pop)
+function glassState(src, card, p, gm) {
+    if (!src || !gm) return null;
+    const from = { x: src.x, y: src.y, w: src.w, h: src.h, r: gm.radiusFrom === "pill" ? src.h / 2 : card.r };
+    const g = morphRect(from, card, p);
+    const at = gm.contentAt || 0;
+    g.content = Math.max(0, Math.min(1, (p - at) / Math.max(0.001, 1 - at)));
+    return g;
+}

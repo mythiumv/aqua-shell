@@ -14,7 +14,7 @@ AnimatedPanel {
     anchors { top: true; right: true }
     margins { top: 6; right: 8 }
     contentWidth: 336
-    contentHeight: card.height
+    contentHeight: col.implicitHeight + 24   // the card's resting height (the card itself morphs)
     open: Ui.ccOpen && Ui.onScreen(screenName)
     origin: Item.TopRight
     onDismissed: Ui.ccOpen = false
@@ -44,13 +44,22 @@ AnimatedPanel {
 
     Glass {
         id: card
-        width: parent.width
-        height: col.implicitHeight + 24
-        radius: Theme.classic ? Theme.radiusPanel : Theme.radiusPanel + 6
+        readonly property real restRadius: Theme.classic ? Theme.radiusPanel : Theme.radiusPanel + 6
+        // Signature move glassMorph: the card grows out of the button it was opened from
+        readonly property var gs: V.glassState(win.sourceInBody, { x: 0, y: 0, w: win.contentWidth, h: win.contentHeight, r: restRadius },
+                                               win.progress, win.moveOn("glassMorph"))
+        x: gs ? gs.x : 0
+        y: gs ? gs.y : 0
+        width: gs ? gs.w : parent.width
+        height: gs ? gs.h : win.contentHeight
+        radius: gs ? Math.min(gs.r, gs.h / 2) : restRadius
+        clip: !!gs
 
         Column {
             id: col
-            x: 12; y: 12
+            // stays where it rests while the card morphs around it
+            x: 12 - card.x; y: 12 - card.y
+            opacity: card.gs ? card.gs.content : 1
             width: 312
             spacing: 10
 

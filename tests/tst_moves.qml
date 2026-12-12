@@ -44,6 +44,26 @@ TestCase {
         compare(V.moveOn(["cascade"], "cascade", { staggerMs: 1 }), { staggerMs: 1 });
         compare(V.moveOn(undefined, "cascade", { staggerMs: 1 }), null);
     }
+    // glass morph: the card grows out of the button's pill; content fades in from contentAt
+    readonly property var gm: ({ contentAt: 0.35, radiusFrom: "pill" })
+    readonly property var src: ({ x: 200, y: -2, w: 30, h: 24 })
+    readonly property var card: ({ x: 0, y: 0, w: 336, h: 400, r: 28 })
+    function test_morphStartsAtSource() {
+        const g = V.glassState(src, card, 0, gm);
+        compare([g.x, g.y, g.w, g.h, g.r], [200, -2, 30, 24, 12]);
+        compare(g.content, 0);
+        const e = V.glassState(src, card, 1, gm);
+        compare([e.x, e.y, e.w, e.h, e.r, e.content], [0, 0, 336, 400, 28, 1]);
+    }
+    function test_noSourcePlainPop() {
+        compare(V.glassState(null, card, 0.5, gm), null);
+        compare(V.glassState(src, card, 0.5, null), null);
+    }
+    function test_contentFadesAt() {
+        compare(V.glassState(src, card, 0.3, gm).content, 0);
+        verify(Math.abs(V.glassState(src, card, 0.675, gm).content - 0.5) < 1e-9);
+        compare(V.glassState(src, card, 1.08, gm).content, 1, "overshoot stays opaque");
+    }
     function test_pickSourceFallback() {
         const r = { x: 1, y: 2, w: 30, h: 24 }, z = { x: 5, y: 5, w: 0, h: 24 };
         compare(V.pickSource(r, null, null), r);
