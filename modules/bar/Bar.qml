@@ -116,12 +116,12 @@ PanelWindow {
             BarButton {
                 visible: root.o.barNetwork
                 Icon { icon: Net.icon; size: 17 }
-                onClicked: Ui.toggleCC()
+                onClicked: Ui.toggleCC(screenRect())
             }
             BarButton {
                 visible: root.o.barSound
                 Icon { icon: Audio.icon; size: 18; fill: 1 }
-                onClicked: m => m.button === Qt.MiddleButton ? Audio.toggleMute() : Ui.toggleCC()
+                onClicked: m => m.button === Qt.MiddleButton ? Audio.toggleMute() : Ui.toggleCC(screenRect())
                 onScrolled: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))
             }
             // recording: red dot, click stops and saves
@@ -166,7 +166,16 @@ PanelWindow {
                 visible: root.o.barControlCenter
                 active: Ui.ccOpen && Ui.onScreen(root.screen?.name)
                 Icon { icon: "toggle_on"; size: 20 }
-                onClicked: Ui.toggleCC()
+                onClicked: Ui.toggleCC(screenRect())
+                // remembered so keyboard / IPC opens still grow from here
+                function remember() {
+                    const r = Object.assign({}, Ui.ccButtonRect);
+                    r[root.screen?.name ?? ""] = visible ? screenRect() : null;
+                    Ui.ccButtonRect = r;
+                }
+                onXChanged: remember()
+                onVisibleChanged: remember()
+                Component.onCompleted: remember()
             }
             BarButton {
                 active: Ui.ncOpen && Ui.onScreen(root.screen?.name)

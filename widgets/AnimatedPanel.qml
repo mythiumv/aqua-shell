@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.config
+import "../services/moves.js" as V
 
 // Layer-shell popup that springs open and snaps shut; closes on outside click / Esc
 PanelWindow {
@@ -15,6 +16,14 @@ PanelWindow {
     property int origin: Item.TopRight
     property real slideX: 0
     signal dismissed()
+    // Signature moves this panel takes part in (motion.js presets); [] = today's motion only
+    property var moves: []
+    function moveOn(id) { return V.moveOn(moves, id, Theme.move(id)) }
+    // where the panel was opened from, in window coords (null: no source)
+    property var source: null
+    // 0 → 1 open progress on the style's open/close springs; keeps velocity when reversed
+    readonly property real progress: prog.value
+    SpringValue { id: prog; role: win.open ? "open" : "close"; target: win.open ? 1 : 0; epsilon: 0.002 }
     default property alias content: body.data
 
     // Size of the panel itself. The window adds room on the sides it grows toward,

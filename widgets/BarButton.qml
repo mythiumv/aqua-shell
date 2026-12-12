@@ -11,6 +11,8 @@ Rectangle {
     property int padding: 8
     signal clicked(var mouse)
     signal scrolled(var wheel)
+    // where this button sits on its screen (the bar spans the screen from 0,0): signature moves grow from it
+    function screenRect() { const p = mapToItem(null, 0, 0); return { x: p.x, y: p.y, w: width, h: height } }
 
     implicitWidth: row.implicitWidth + padding * 2
     implicitHeight: Theme.barHeight - 8

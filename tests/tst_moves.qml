@@ -36,6 +36,14 @@ TestCase {
         verify(o.w > 336 && o.h > 400, "overshoots past the card");
         verify(V.morphRect(a, b, -0.5).w >= 1 && V.morphRect(a, b, -0.5).h >= 1, "never collapses below 1 px");
     }
+    // a panel takes part in a move only if it lists it AND the style has it (else today's motion)
+    function test_moveOn() {
+        compare(V.moveOn([], "cascade", { staggerMs: 1 }), null);
+        compare(V.moveOn(["cascade"], "cascade", null), null);
+        compare(V.moveOn(["reveal"], "cascade", { staggerMs: 1 }), null);
+        compare(V.moveOn(["cascade"], "cascade", { staggerMs: 1 }), { staggerMs: 1 });
+        compare(V.moveOn(undefined, "cascade", { staggerMs: 1 }), null);
+    }
     function test_pickSourceFallback() {
         const r = { x: 1, y: 2, w: 30, h: 24 }, z = { x: 5, y: 5, w: 0, h: 24 };
         compare(V.pickSource(r, null, null), r);

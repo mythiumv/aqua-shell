@@ -45,7 +45,15 @@ Singleton {
     function toggleStack(x) { const o = !stackOpen; closeAll(); stackX = x; stackOpen = o }
     function toggleWindowMenu(x) { const o = !windowMenuOpen; closeAll(); windowMenuX = x; windowMenuOpen = o }
     function toggleMission() { const o = !missionOpen; closeAll(); missionMonitor = Hyprland.focusedMonitor?.name ?? ""; missionOpen = o }
-    function toggleCC() { const o = !ccOpen; closeAll(); ccOpen = o }
+    // where the CC was opened from (screen coords), for signature moves that grow from it
+    property var ccSource: null
+    property var ccSourceLast: null
+    property var ccButtonRect: ({})   // screen name → CC bar button rect (opens without a click)
+    function toggleCC(src) {
+        const o = !ccOpen; closeAll();
+        if (o) { ccSource = src ?? null; if (src) ccSourceLast = src; }
+        ccOpen = o
+    }
     function toggleNC() { const o = !ncOpen; closeAll(); ncOpen = o }
     function toggleLauncher() { const o = !launcherOpen; closeAll(); launcherOpen = o }
     // Spotlight in clipboard mode; Launcher picks up launcherQuery even when already open

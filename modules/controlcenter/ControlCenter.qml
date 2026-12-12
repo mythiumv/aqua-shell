@@ -7,6 +7,7 @@ import qs.config
 import qs.services
 import qs.widgets
 import "../../services/cc.js" as CC
+import "../../services/moves.js" as V
 
 AnimatedPanel {
     id: win
@@ -17,6 +18,12 @@ AnimatedPanel {
     open: Ui.ccOpen && Ui.onScreen(screenName)
     origin: Item.TopRight
     onDismissed: Ui.ccOpen = false
+    // Signature moves (Theme.move): only the CC takes part this phase
+    moves: ["glassMorph", "cascade", "reveal", "elasticReflow"]
+    // the button it was opened from, mapped from screen into window coords (window: top 6, right 8)
+    readonly property var sourceOnScreen: V.pickSource(Ui.ccSource, Ui.ccSourceLast, Ui.ccButtonRect[screenName] ?? null)
+    source: sourceOnScreen && screen ? { x: sourceOnScreen.x - (screen.width - 8 - width), y: sourceOnScreen.y - 6,
+                                         w: sourceOnScreen.w, h: sourceOnScreen.h } : null
 
     // Edit mode: tiles jiggle, drag to reorder, − removes, + adds back. Tiles never fire while editing.
     property bool editing: false

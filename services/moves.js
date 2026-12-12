@@ -36,3 +36,8 @@ function pickSource(clicked, last, button) {
     for (const r of [clicked, last, button]) if (r && r.w > 0 && r.h > 0) return r;
     return null;
 }
+
+// a panel's params for a move: only when the panel lists it and the style has it
+function moveOn(list, id, params) {
+    return list && list.indexOf(id) >= 0 && params ? params : null;
+}
