@@ -190,6 +190,17 @@ sources say so.
 Phases 2–4 each start with a research pass that produces the per-preset role table with sources.
 Then the presets go in as data, followed by live A/B tuning via the IPC hook.
 
+## Phases 3–4 findings (2026-12-12)
+Research: `docs/research/2026-12-12-motion-coloros-originos-oneui.md`.
+- **One UI 6/7/8 component motion is byte-identical** in Samsung's SESL sources; no source exists
+  for One UI 5 or 9.5. All five One UI presets ship the One UI 8 values and say "same values as
+  oneui-8". Version differences are system choreography, i.e. signature moves (later).
+- **ColorOS 17** uses exact SystemUI springs (ColorOS 17 build PLK110_17.0.0.105). ColorOS 15/16
+  use COUI's window animations; 16 says "same values as coloros-15".
+- **OriginOS has no published or recreated values.** Its presets are tuned from vivo's own
+  descriptions and each says "tuned:" first in its sources; the accuracy bar is not met there and
+  the README says so.
+
 ## Tests
 - `tests/tst_motion.qml`:
   - `springToBezier` hits 0 at t=0 and 1 at the end

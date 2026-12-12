@@ -289,7 +289,7 @@ TestCase {
         compare([M.PRESETS["ios-15"].popFrom, M.PRESETS["ios-18"].popFrom, M.PRESETS["ios-27"].popFrom], [0.9, 0.9, 0.85]);
     }
     function test_catalogIOS() {
-        compare(M.catalog().map(o => o.os), ["aqua", "hyperos", "ios"]);
+        compare(M.catalog().map(o => o.os).slice(0, 3), ["aqua", "hyperos", "ios"]);
         compare(M.catalog().find(o => o.os === "ios").versions.map(v => v.label), ["15", "18", "27"]);
     }
 
@@ -308,6 +308,17 @@ TestCase {
             compare(f.heldCurve.length, f.curve.length + 6, tag);
             compare(f.heldCurve.slice(-2), [1, 1], tag);
         }
+    }
+
+    function test_colorosValues() {
+        const c15 = M.PRESETS["coloros-15"], c17 = M.PRESETS["coloros-17"];
+        compare(c17.roles.open.spring, { response: 0.3, ratio: 0.75 });
+        compare(c17.roles.close.spring, { response: 0.2, ratio: 0.84 });
+        compare(c17.roles.move.spring, { response: 0.35, ratio: 0.85 });
+        compare(c15.roles.open.bezier, [0.3, 0, 0.1, 1]); compare(c15.roles.open.ms, 250);
+        compare(c15.roles.close.bezier, [0.3, 0, 1, 1]); compare(c15.roles.close.ms, 150);
+        compare([c15.popFrom, M.PRESETS["coloros-16"].popFrom, c17.popFrom], [0.8, 0.8, 0.8]);
+        compare(M.catalog().find(o => o.os === "coloros").versions.map(v => v.label), ["15", "16", "17"]);
     }
 
     function test_baseIsH4() {

@@ -199,6 +199,45 @@ PRESETS["ios-27"] = iosPreset("27", 0.85, {
     move: { response: 0.5, ratio: 0.85 }, resize: { response: 0.5, ratio: 0.7 }, press: { response: 0.35, ratio: 0.7 }
 });
 
+// ── ColorOS ── docs/research/2026-12-12-motion-coloros-originos-oneui.md
+// COUISpringForce: stiffness (2π/response)², ratio 1 − bounce
+var COUI_FADE = { bezier: [0.3, 0, 0.1, 1], ms: 250 };      // Animation.COUI.Dialog.Alpha enter
+var COUI_FADE_OUT = { bezier: [0.3, 0, 1, 1], ms: 150 };    // centre dialog exit
+var COUI_SHARED = {
+    press: { spring: { response: 0.15, ratio: 1.0 } },       // PressParams press
+    tint: { spring: { response: 0.3, ratio: 1.0 } },         // COUIIndication state layer
+    page: { spring: { response: 0.6, ratio: 1.0 } }          // COUISpringInterpolator(0.6, 0)
+};
+var COLOROS_15_ROLES = {
+    open: COUI_FADE, close: COUI_FADE_OUT, fade: COUI_FADE, fadeOut: COUI_FADE_OUT,
+    move: { spring: { response: 0.35, ratio: 1.0 } },        // COUI search/toolbar spring, no bounce
+    resize: { spring: { response: 0.35, ratio: 0.65 } },     // CouiScaleVisibility 0.35 / bounce 0.35
+    press: COUI_SHARED.press, tint: COUI_SHARED.tint, page: COUI_SHARED.page
+};
+var COLOROS_15_SOURCES = [
+    "COUI17 (Compose recreation citing COUI classes): Animation.COUI.Dialog.Alpha 250 ms scale 0.8→1 on (0.3, 0, 0.1, 1), centre exit 150 ms (0.3, 0, 1, 1)",
+    "COUISpringForce values: search/toolbar (0.35, bounce 0), CouiScaleVisibility (0.35, bounce 0.35), PressParams press (0.15, 0), COUIIndication (0.3, 0), pager COUISpringInterpolator(0.6, 0)",
+    "ColorOS 15 Parallel Animation / 16 Seamless Animation changed scheduling, not published curves"
+];
+PRESETS["coloros-15"] = { os: "coloros", osLabel: "ColorOS", version: "15", popFrom: 0.8, hypr: {},
+    roles: COLOROS_15_ROLES, sources: COLOROS_15_SOURCES };
+PRESETS["coloros-16"] = { os: "coloros", osLabel: "ColorOS", version: "16", popFrom: 0.8, hypr: {},
+    roles: COLOROS_15_ROLES,
+    sources: ["same values as coloros-15: ColorOS 16's Seamless Animation is rendering-pipeline work"].concat(COLOROS_15_SOURCES) };
+PRESETS["coloros-17"] = { os: "coloros", osLabel: "ColorOS", version: "17", popFrom: 0.8, hypr: {},
+    roles: {
+        open: { spring: { response: 0.3, ratio: 0.75 } },    // QS element show: from 0.8, 0.3 / bounce 0.25
+        close: { spring: { response: 0.2, ratio: 0.84 } },   // NSSL scale hide 0.2 / bounce 0.16
+        fade: COUI_FADE, fadeOut: COUI_FADE_OUT,
+        move: { spring: { response: 0.35, ratio: 0.85 } },   // QSPanelTranslationY 0.35 / bounce 0.15
+        resize: { spring: { response: 0.3, ratio: 0.84 } },  // NSSL scale show 0.3 / bounce 0.16
+        press: COUI_SHARED.press, tint: COUI_SHARED.tint, page: COUI_SHARED.page
+    },
+    sources: [
+        "ColorOS 17 SystemUI PLK110_17.0.0.105 via ColorMotion ColorOsParams: OplusPanelAnimationExImpl, QSPanelTranslationY, NsslAnimParams",
+        "COUI17: COUISpringForce component springs (press, tint, page)"
+    ] };
+
 function presetId(id) {
     return typeof id === "string" && Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : "hyperos-4";
 }
