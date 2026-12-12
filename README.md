@@ -112,6 +112,9 @@ hl.bind("SUPER + comma", hl.dsp.global("aqua:settings"))
 hl.bind("XF86AudioPlay", hl.dsp.global("aqua:playpause"), { locked = true })
 hl.bind("XF86AudioNext", hl.dsp.global("aqua:next"),      { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.global("aqua:previous"),  { locked = true })
+
+-- signature moves: the Control Center's backdrop animates itself
+hl.layer_rule({ name = "aqua-backdrop", match = { namespace = "^aqua-backdrop$" }, no_anim = true })
 ```
 
 All shortcuts: `launcher`, `controlcenter`, `notifications`, `island`, `lock`, `settings`,

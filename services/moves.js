@@ -71,3 +71,10 @@ function cascadePose(n, c, opening, t, from) {
                 : { scale: l(from.scale, to.scale, u), y: l(from.y, to.y, u),
                     opacity: Math.max(0, Math.min(1, l(from.opacity, to.opacity, a))), done: false };
 }
+
+// reveal backdrop at the CC's progress p: shown only on the CC's screen while the CC is shown
+function backdropState(r, p, here, shown) {
+    if (!r || !here || !shown) return { visible: false, dim: 0, blur: 0, scale: 1 };
+    const q = Math.max(0, Math.min(1, p));
+    return { visible: true, dim: r.dim * q, blur: r.blur ? q : 0, scale: 1 + ((r.backdropScale ?? 1) - 1) * q };
+}

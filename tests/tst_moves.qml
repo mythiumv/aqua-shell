@@ -87,6 +87,21 @@ TestCase {
     function test_cascadeOffIsRest() {
         compare(V.cascadePose(3, null, true, 0, null), { scale: 1, y: 0, opacity: 1, done: true });
     }
+    // reveal backdrop: dim / blur / shrink follow the CC's progress, only on its screen while shown
+    readonly property var rv: ({ dim: 0.2, blur: true, backdropScale: 0.95 })
+    function test_backdropDimFollowsProgress() {
+        const h = V.backdropState(rv, 0.5, true, true);
+        verify(h.visible); compare(h.dim, 0.1); compare(h.blur, 0.5);
+        verify(Math.abs(h.scale - 0.975) < 1e-9);
+        compare(V.backdropState(rv, 1.06, true, true).blur, 1, "spring overshoot clamps");
+        compare(V.backdropState({ dim: 0.3, blur: false, backdropScale: 1 }, 1, true, true).blur, 0);
+    }
+    function test_backdropOnlyOnCcScreen() {
+        compare(V.backdropState(null, 1, true, true).visible, false);
+        compare(V.backdropState(rv, 1, false, true).visible, false, "other screen");
+        compare(V.backdropState(rv, 0.4, true, false).visible, false, "CC hidden");
+        compare(V.backdropState(rv, 0, true, true).dim, 0);
+    }
     function test_pickSourceFallback() {
         const r = { x: 1, y: 2, w: 30, h: 24 }, z = { x: 5, y: 5, w: 0, h: 24 };
         compare(V.pickSource(r, null, null), r);

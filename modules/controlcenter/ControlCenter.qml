@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.config
 import qs.services
@@ -21,6 +22,8 @@ AnimatedPanel {
     onDismissed: Ui.ccOpen = false
     // Signature moves (Theme.move): only the CC takes part this phase
     moves: ["glassMorph", "cascade", "reveal", "elasticReflow"]
+    // with a backdrop (reveal) the CC goes on the layer above it
+    WlrLayershell.layer: moveOn("reveal") ? WlrLayer.Overlay : WlrLayer.Top
 
     // ── cascade: rows enter top first once the panel passes showAt; all leave together ──
     readonly property var cas: moveOn("cascade")

@@ -36,7 +36,8 @@ ShellRoot {
             Island { id: island; screen: scope.modelData }
             Dock { id: dock; screen: scope.modelData }
             DockStack { screen: scope.modelData; grabWith: [dock] }
-            ControlCenter { screen: scope.modelData; grabWith: [bar, island] }
+            ControlCenter { id: cc; screen: scope.modelData; grabWith: cc.moveOn("reveal") ? [bar, island, backdrop] : [bar, island] }
+            Backdrop { id: backdrop; screen: scope.modelData; cc: cc }
             NotificationCenter { screen: scope.modelData; grabWith: [bar, island] }
             ShellMenu { screen: scope.modelData; grabWith: [bar] }
             WindowMenu { screen: scope.modelData; grabWith: [bar] }
