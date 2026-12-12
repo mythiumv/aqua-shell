@@ -216,6 +216,14 @@ function safeMarkdown(text) {
     return out.join("\n").replace(/!\[/g, "!\\[");
 }
 
+// Qt-generated HTML from Markdown: give links our colour (Qt hardcodes the app palette's dark blue) and
+// drop the converter's body font so the view's own font applies. Colour must be "#rrggbb".
+function linkColor(html, color) {
+    if (!/^#[0-9a-fA-F]{6}$/.test(color)) return html;
+    return html.replace(/<body style="[^"]*">/, "<body>")
+        .replace(/(<a [^>]*><span style="[^"]*?color:)#[0-9a-fA-F]{6}/g, "$1" + color);
+}
+
 function toolSummary(name, input) {
     const i = input || {};
     if (name === "Bash") return i.command || name;

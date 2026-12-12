@@ -147,8 +147,8 @@ ListView {
                     readOnly: true
                     selectByMouse: true
                     wrapMode: TextEdit.Wrap
-                    textFormat: TextEdit.MarkdownText
-                    text: para.parts[index] ?? ""
+                    textFormat: TextEdit.RichText
+                    text: Claude.mdHtml(para.parts[index] ?? "")
                     color: Theme.text
                     selectionColor: Theme.accent
                     font.family: Theme.font

@@ -67,6 +67,13 @@ TestCase {
     function test_noImageFakeFence() { verify(!hasImage("``` a`b\n![a](http://127.0.0.1:9/i.png)")) }
     function test_noImageAcrossParagraphs() { verify(!hasImage("`a\n\n![a](http://127.0.0.1:9/i.png)\n\nb`")) }
     function test_noImageReference() { verify(!hasImage("![a][r]\n\n[r]: http://127.0.0.1:9/i.png")) }
+    // Tide links: Qt paints them #0000ff, unreadable on dark glass
+    function test_linkColor() {
+        compare(C.linkColor('<body style=" font-size:9pt;"><a href="u"><span style=" text-decoration: underline; color:#0000ff;">x</span></a></body>', "#64d2ff"),
+            '<body><a href="u"><span style=" text-decoration: underline; color:#64d2ff;">x</span></a></body>')
+    }
+    function test_linkColorLeavesOtherSpans() { compare(C.linkColor('<span style=" color:#0000ff;">x</span>', "#64d2ff"), '<span style=" color:#0000ff;">x</span>') }
+    function test_linkColorRejectsBadColor() { compare(C.linkColor('<a href="u"><span style=" color:#0000ff;">x</span></a>', 'red;"><img'), '<a href="u"><span style=" color:#0000ff;">x</span></a>') }
     // review fixes (Phase 6a final review)
     function test_noHtmlAcrossBlankLine() { compare(rendered("`a\n\n<b>x</b>\n\n`"), "`a\u2029<b>x</b>\u2029`") }
     function test_suggestionLabelSetMode() { compare(C.suggestionLabel({ type: "setMode", mode: "acceptEdits", destination: "session" }), "Allow all edits this session") }

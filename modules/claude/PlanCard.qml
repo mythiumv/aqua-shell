@@ -32,8 +32,8 @@ Rectangle {
             readOnly: true
             selectByMouse: true
             wrapMode: TextEdit.Wrap
-            textFormat: TextEdit.MarkdownText
-            text: C.safeMarkdown(root.req.input.plan || "")
+            textFormat: TextEdit.RichText
+            text: Claude.mdHtml(C.safeMarkdown(root.req.input.plan || ""))
             color: Theme.text
             font.family: Theme.font
             font.pixelSize: 14

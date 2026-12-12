@@ -9,6 +9,15 @@ import "claudestream.js" as C
 // docs/specs/2026-12-10-phase6a-claude-panel-design.md). The process keeps running while the panel
 // is collapsed; permission requests wait for the user, however long that takes.
 Singleton {
+    // Markdown -> HTML with readable links. One hidden converter: Qt has no link colour for Markdown.
+    // Input must already be C.safeMarkdown'd; the output is Qt's own HTML, so it's safe as RichText.
+    TextEdit { id: mdConv; visible: false }
+    function mdHtml(md) {
+        mdConv.textFormat = TextEdit.MarkdownText;
+        mdConv.text = md;
+        mdConv.textFormat = TextEdit.RichText;   // re-exports the parsed document as HTML
+        return C.linkColor(mdConv.text, String(Qt.lighter(Theme.accent, 1.35)));
+    }
     id: root
 
     property var state: C.initial()
