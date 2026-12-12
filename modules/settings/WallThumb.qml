@@ -21,7 +21,7 @@ Item {
         border.width: t.sel ? 3 : 0
         border.color: Theme.accent
         scale: tma.pressed ? 0.95 : 1
-        Behavior on scale { Spring { duration: 260 } }
+        Behavior on scale { Spring { role: "press"; ms: 260; speedScaled: false } }
         AquaGradient { anchors.fill: parent; visible: t.path === "" }
         Image {
             anchors.fill: parent

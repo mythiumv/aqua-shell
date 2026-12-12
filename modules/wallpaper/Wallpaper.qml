@@ -51,7 +51,7 @@ PanelWindow {
             y: -win.extra * parent.height / parent.width / 2
             x: -win.extra * Math.max(0, Math.min(1, (win.ws - 1) / (win.steps - 1)))
             // slower than the workspace slide itself: the background trails behind, like depth
-            Behavior on x { NumberAnimation { duration: Math.round(1000 * Theme.speed); easing.type: Easing.OutQuart } }
+            Behavior on x { RoleAnim { role: "page" } }
         }
         }
         // Time-of-day tint: warm at sunrise and sunset, dim blue at night, clear at midday

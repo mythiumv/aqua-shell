@@ -86,7 +86,7 @@ var PRESETS = {
             close:   { qt: "InCubic",  ms: 200 },
             fade:    { qt: "Linear",   ms: 160 },
             fadeOut: { qt: "InQuint",  ms: 200 },
-            move:    { qt: "OutCubic", ms: 340 },
+            move:    { qt: "OutCubic", ms: 340, physics: { stiffness: 300, damping: 23.5 } },
             resize:  { qt: "OutBack",  ms: 520, overshoot: 1.25, physics: { stiffness: 300, damping: 23.5 } },
             press:   { qt: "OutBack",  ms: 300, overshoot: 1.25 },
             tint:    { qt: "Linear",   ms: 160 },

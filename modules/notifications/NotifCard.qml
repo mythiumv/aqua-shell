@@ -20,7 +20,7 @@ Glass {
     implicitWidth: 360
     implicitHeight: content.implicitHeight + 24
     color: hovered ? Qt.rgba(0.17, 0.17, 0.18, 0.55) : Theme.glass
-    Behavior on color { ColorAnimation { duration: 140 } }
+    Behavior on color { RoleColor { ms: 140; speedScaled: false } }
 
     Wiggle {}
 
@@ -138,7 +138,7 @@ Glass {
         color: Qt.rgba(0.25, 0.25, 0.27, 0.95)
         opacity: root.hovered ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on opacity { RoleAnim { role: "fade"; ms: 120; speedScaled: false } }
         onClicked: Notifs.dismiss(root.notif)
     }
 

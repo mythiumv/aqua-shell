@@ -65,8 +65,8 @@ Rectangle {
                         radius: 1
                         color: Theme.accent
                         visible: input.activeFocus
-                        Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
-                        Behavior on y { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                        Behavior on x { Snap { ms: 90; speedScaled: false } }
+                        Behavior on y { Snap { ms: 90; speedScaled: false } }
                         // solid while typing/moving, then a slow fade in and out
                         onXChanged: fade.restart()
                         onYChanged: fade.restart()

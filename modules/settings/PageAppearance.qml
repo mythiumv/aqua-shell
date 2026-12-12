@@ -27,7 +27,7 @@ ColumnLayout {
                     border.width: sel ? 2 : 0
                     border.color: "white"
                     scale: sel ? 1.12 : (sma.containsMouse ? 1.06 : 1)
-                    Behavior on scale { Spring { duration: 300 } }
+                    Behavior on scale { Spring { role: "press"; ms: 300; speedScaled: false } }
                     MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; onClicked: page.o.accent = sw.modelData }
                 }
             }

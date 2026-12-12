@@ -16,7 +16,7 @@ Rectangle {
     implicitHeight: Theme.barHeight - 8
     radius: 6
     color: active ? Theme.pressed : ma.containsMouse ? Theme.hover : "transparent"
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color { RoleColor { ms: 120; speedScaled: false } }
 
     RowLayout {
         id: row

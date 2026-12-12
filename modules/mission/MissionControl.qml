@@ -81,7 +81,7 @@ PanelWindow {
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, 0.42)
         opacity: win.spread ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+        Behavior on opacity { RoleAnim { role: "fade" } }
         MouseArea { anchors.fill: parent; onClicked: win.close() }
     }
 
@@ -96,7 +96,7 @@ PanelWindow {
         id: strip
         anchors.horizontalCenter: parent.horizontalCenter
         y: win.spread ? 22 : -win.stripH
-        Behavior on y { NumberAnimation { duration: Theme.durSnap; easing.type: Easing.OutCubic } }
+        Behavior on y { Snap {} }
         spacing: 18
 
         Repeater {
@@ -120,7 +120,7 @@ PanelWindow {
                     border.width: desk.current || desk.target ? 3 : 1
                     border.color: desk.target ? Theme.accent : desk.current ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(1, 1, 1, 0.15)
                     scale: desk.target ? 1.06 : deskMa.containsMouse ? 1.03 : 1
-                    Behavior on scale { NumberAnimation { duration: 140 } }
+                    Behavior on scale { RoleAnim { role: "fade"; ms: 140; speedScaled: false } }
                     WallpaperImage { anchors.fill: parent; anchors.margins: 1 }
                     // the desktop's windows as small cards with their app icon
                     Repeater {
@@ -208,20 +208,20 @@ PanelWindow {
             y: win.spread ? win.stripH + 50 + g.y : modelData.at[1] - win.mon.y
             width: win.spread ? g.w : modelData.size[0]
             height: win.spread ? g.h : modelData.size[1]
-            Behavior on x { NumberAnimation { duration: Theme.durSnap; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: Theme.durSnap; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: Theme.durSnap; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: Theme.durSnap; easing.type: Easing.OutCubic } }
+            Behavior on x { Snap {} }
+            Behavior on y { Snap {} }
+            Behavior on width { Snap {} }
+            Behavior on height { Snap {} }
             z: ma.drag.active ? 10 : 1
 
             Item {
                 id: body
                 width: tile.width
                 height: tile.height
-                Behavior on x { enabled: !ma.drag.active; NumberAnimation { duration: Theme.durSnap; easing.type: Easing.OutCubic } }
-                Behavior on y { enabled: !ma.drag.active; NumberAnimation { duration: Theme.durSnap; easing.type: Easing.OutCubic } }
+                Behavior on x { enabled: !ma.drag.active; Snap {} }
+                Behavior on y { enabled: !ma.drag.active; Snap {} }
                 scale: ma.drag.active ? (dropProbe.over ? 0.35 : 0.8) : hov.hovered && win.spread ? 1.02 : 1
-                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on scale { Snap { ms: 160; speedScaled: false } }
                 HoverHandler { id: hov }
                 readonly property bool hot: hov.hovered && win.spread && !ma.drag.active
 
@@ -233,7 +233,7 @@ PanelWindow {
                     border.width: 3
                     border.color: Theme.accent
                     opacity: body.hot ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                    Behavior on opacity { RoleAnim { role: "fade"; ms: 120; speedScaled: false } }
                 }
                 Rectangle {
                     anchors.fill: parent
@@ -253,7 +253,7 @@ PanelWindow {
                     anchors.topMargin: 8
                     spacing: 6
                     opacity: win.spread && !ma.drag.active ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+                    Behavior on opacity { RoleAnim { role: "fade" } }
                     Image {
                         width: 20; height: 20
                         anchors.verticalCenter: parent.verticalCenter

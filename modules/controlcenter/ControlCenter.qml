@@ -52,7 +52,7 @@ AnimatedPanel {
                 id: area
                 width: 312
                 height: win.slots.reduce((m, s) => Math.max(m, s.y + s.h), 0)
-                Behavior on height { Spring { duration: Theme.durSpring } }
+                Behavior on height { Spring {} }
 
                 Repeater {
                     model: Object.keys(CC.SIZES)
@@ -73,8 +73,8 @@ AnimatedPanel {
                         y: slot?.y ?? 0
                         width: slot?.w ?? 0
                         height: slot?.h ?? 0
-                        Behavior on x { Spring { duration: Theme.durSpring } }
-                        Behavior on y { Spring { duration: Theme.durSpring } }
+                        Behavior on x { Spring {} }
+                        Behavior on y { Spring {} }
 
                         Item {
                             id: body
@@ -83,10 +83,10 @@ AnimatedPanel {
                             // follows the pointer while held, wherever the slot moves to
                             x: tile.held ? tile.pointer.x - tile.grab.x - tile.x : 0
                             y: tile.held ? tile.pointer.y - tile.grab.y - tile.y : 0
-                            Behavior on x { enabled: !tile.held; Spring { duration: Theme.durSnap } }
-                            Behavior on y { enabled: !tile.held; Spring { duration: Theme.durSnap } }
+                            Behavior on x { enabled: !tile.held; Spring { ms: 340 } }
+                            Behavior on y { enabled: !tile.held; Spring { ms: 340 } }
                             scale: tile.held ? 1.06 : 1
-                            Behavior on scale { Spring { duration: 260 } }
+                            Behavior on scale { Spring { role: "press"; ms: 260; speedScaled: false } }
                             Wiggle { force: win.editing; active: !tile.held; amp: 1.6 }
 
                             Loader {
@@ -168,7 +168,7 @@ AnimatedPanel {
                     implicitHeight: 28
                     radius: 14
                     color: win.editing ? Theme.accent : editMa.containsMouse ? Theme.moduleHover : "transparent"
-                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on color { RoleColor { ms: 140; speedScaled: false } }
                     Label {
                         id: editLabel
                         anchors.centerIn: parent

@@ -17,9 +17,9 @@ Rectangle {
     implicitHeight: 32
     radius: width / 2
     color: on ? onColor : flat ? (ma.containsMouse ? Theme.hover : "transparent") : (ma.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.14))
-    Behavior on color { ColorAnimation { duration: 160 } }
+    Behavior on color { RoleColor { ms: 160; speedScaled: false } }
     scale: ma.pressed ? 0.88 : 1
-    Behavior on scale { Spring { duration: 300 } }
+    Behavior on scale { Spring { role: "press"; ms: 300; speedScaled: false } }
 
     Icon {
         anchors.centerIn: parent

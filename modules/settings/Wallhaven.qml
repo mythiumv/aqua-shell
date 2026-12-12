@@ -94,7 +94,7 @@ ColumnLayout {
                         border.width: Wall.path.endsWith("/" + V.fileName(th.modelData)) ? 3 : 0
                         border.color: Theme.accent
                         scale: tma.pressed ? 0.95 : tma.containsMouse ? 1.03 : 1
-                        Behavior on scale { Spring { duration: 260 } }
+                        Behavior on scale { Spring { role: "press"; ms: 260; speedScaled: false } }
                         Image {
                             anchors.fill: parent
                             source: th.modelData.thumb

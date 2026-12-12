@@ -21,7 +21,7 @@ Row {
             height: 7
             radius: 3.5
             color: active ? Theme.text : Qt.rgba(1, 1, 1, ma.containsMouse ? 0.65 : 0.32)
-            Behavior on color { ColorAnimation { duration: 160 } }
+            Behavior on color { RoleColor { ms: 160; speedScaled: false } }
 
             Wiggle { amp: 6 }
 

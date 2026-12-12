@@ -23,7 +23,7 @@ Item {
             width: root.fillWidth
             radius: height / 2
             color: Qt.rgba(1, 1, 1, 0.92)
-            Behavior on width { enabled: !ma.pressed; Snap { duration: 160 } }
+            Behavior on width { enabled: !ma.pressed; Snap { ms: 160; speedScaled: false } }
         }
     }
 
@@ -36,7 +36,7 @@ Item {
         color: "white"
         border.width: 1
         border.color: Qt.rgba(0, 0, 0, 0.12)
-        Behavior on x { enabled: !ma.pressed; Snap { duration: 160 } }
+        Behavior on x { enabled: !ma.pressed; Snap { ms: 160; speedScaled: false } }
     }
 
     Icon {

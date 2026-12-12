@@ -15,7 +15,7 @@ Rectangle {
     radius: 6
     color: primary ? (ma.containsMouse ? Qt.lighter(Theme.accent, 1.15) : Theme.accent) : (ma.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.12))
     scale: ma.pressed ? 0.95 : 1
-    Behavior on scale { Spring { duration: 250 } }
+    Behavior on scale { Spring { role: "press"; ms: 250; speedScaled: false } }
 
     Row {
         id: row

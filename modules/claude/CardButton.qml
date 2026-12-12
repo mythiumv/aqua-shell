@@ -18,7 +18,7 @@ Rectangle {
     border.width: activeFocus ? 2 : 0
     border.color: "white"
     scale: ma.pressed ? 0.94 : 1
-    Behavior on scale { Spring { duration: 260 } }
+    Behavior on scale { Spring { role: "press"; ms: 260; speedScaled: false } }
 
     Keys.onReturnPressed: clicked()
     Keys.onEnterPressed: clicked()

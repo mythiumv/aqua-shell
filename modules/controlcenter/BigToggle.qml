@@ -13,9 +13,9 @@ Module {
     signal toggled()
 
     color: ma.containsMouse ? Theme.moduleHover : Theme.module
-    Behavior on color { ColorAnimation { duration: 140 } }
+    Behavior on color { RoleColor { ms: 140; speedScaled: false } }
     scale: ma.pressed ? 0.96 : 1
-    Behavior on scale { Spring { duration: 320 } }
+    Behavior on scale { Spring { role: "press"; ms: 320; speedScaled: false } }
 
     RowLayout {
         anchors.fill: parent

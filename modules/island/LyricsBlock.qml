@@ -48,7 +48,7 @@ Item {
     property string _lastText: cur ? cur.text : ""
     onCurChanged: Qt.callLater(() => _lastText = cur ? cur.text : "")
 
-    SpringValue { id: slide; target: 0 }
+    SpringValue { id: slide; target: 0; role: "move" }
 
     Text {
         id: ghost
@@ -65,8 +65,8 @@ Item {
         opacity: 0
         ParallelAnimation {
             id: ghostAnim
-            NumberAnimation { target: ghost; property: "y"; from: 0; to: -20; duration: Theme.durSnap; easing.type: Easing.OutCubic }
-            NumberAnimation { target: ghost; property: "opacity"; from: 1; to: 0; duration: Theme.durSnap; easing.type: Easing.OutCubic }
+            RoleAnim { target: ghost; property: "y"; from: 0; to: -20; role: "move" }
+            RoleAnim { target: ghost; property: "opacity"; from: 1; to: 0; role: "move" }
         }
     }
 

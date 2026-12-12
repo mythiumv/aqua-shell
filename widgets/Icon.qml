@@ -14,5 +14,5 @@ Text {
     font.variableAxes: ({ "FILL": fill, "wght": weight, "opsz": Math.min(48, Math.max(20, size)) })
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
-    Behavior on fill { NumberAnimation { duration: 180 } }
+    Behavior on fill { RoleAnim { role: "tint"; ms: 180; speedScaled: false } }
 }

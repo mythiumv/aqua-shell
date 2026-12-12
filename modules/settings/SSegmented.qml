@@ -26,8 +26,8 @@ Rectangle {
         readonly property Item seg: rep.count > root.idx ? rep.itemAt(root.idx) : null
         x: 2 + (seg?.x ?? 0)
         width: seg?.width ?? 0
-        Behavior on x { Spring { duration: 380 } }
-        Behavior on width { Spring { duration: 380 } }
+        Behavior on x { Spring { ms: 380; speedScaled: false } }
+        Behavior on width { Spring { ms: 380; speedScaled: false } }
     }
     Row {
         id: row

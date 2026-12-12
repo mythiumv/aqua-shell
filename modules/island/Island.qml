@@ -103,7 +103,7 @@ PanelWindow {
         height: pill.height + 16
         visible: win.party
         opacity: 0
-        Behavior on opacity { NumberAnimation { duration: 400 } }
+        Behavior on opacity { RoleAnim { role: "fade"; ms: 400; speedScaled: false } }
         Component.onCompleted: opacity = Qt.binding(() => win.party ? 1 : 0)
         scale: pill.scale
 
@@ -204,7 +204,7 @@ PanelWindow {
             anchors.fill: parent
             opacity: win.mode === "media" ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+            Behavior on opacity { RoleAnim { role: "fade" } }
 
             ClippingRectangle {
                 anchors.left: parent.left
@@ -237,8 +237,8 @@ PanelWindow {
             color: Privacy.screen ? Theme.orange : Theme.green
             opacity: win.dot ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
-            Behavior on color { ColorAnimation { duration: Theme.durFade } }
+            Behavior on opacity { RoleAnim { role: "fade" } }
+            Behavior on color { RoleColor { role: "fade" } }
         }
 
         // ── timer: progress ring left, time right; hover swaps the label for pause / cancel ──
@@ -246,7 +246,7 @@ PanelWindow {
             anchors.fill: parent
             opacity: win.mode === "timer" ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+            Behavior on opacity { RoleAnim { role: "fade" } }
 
             Canvas {
                 id: ring
@@ -305,7 +305,7 @@ PanelWindow {
             spacing: 10
             opacity: win.mode === "osd" ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+            Behavior on opacity { RoleAnim { role: "fade" } }
 
             Icon { icon: Audio.icon; size: 17; fill: 1 }
             Rectangle {
@@ -318,7 +318,7 @@ PanelWindow {
                     radius: 3
                     width: parent.width * (Audio.muted ? 0 : Math.min(1, Audio.volume))
                     color: "white"
-                    Behavior on width { Snap { duration: 140 } }
+                    Behavior on width { Snap { ms: 140; speedScaled: false } }
                 }
             }
             Label {
@@ -339,7 +339,7 @@ PanelWindow {
             spacing: 9
             opacity: win.mode === "notif" ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+            Behavior on opacity { RoleAnim { role: "fade" } }
 
             AppIcon {
                 size: 28
@@ -365,7 +365,7 @@ PanelWindow {
             anchors.margins: 16
             opacity: win.mode === "player" ? 1 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: win.mode === "player" ? 260 : 100 } }
+            Behavior on opacity { RoleAnim { role: "fade"; ms: win.mode === "player" ? 260 : 100; speedScaled: false } }
             id: player
             readonly property var p: Media.active
 
@@ -433,7 +433,7 @@ PanelWindow {
                     height: blockH
                     active: win.mode === "player" && Lyrics.available
                     opacity: Lyrics.available ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: Theme.durFade } }
+                    Behavior on opacity { RoleAnim { role: "fade" } }
                 }
             }
 

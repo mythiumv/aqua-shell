@@ -48,7 +48,7 @@ RowLayout {
             border.width: 1
             border.color: Qt.rgba(0, 0, 0, 0.15)
             scale: ma.pressed ? 1.12 : 1
-            Behavior on scale { Spring { duration: 260 } }
+            Behavior on scale { Spring { role: "press"; ms: 260; speedScaled: false } }
         }
         MouseArea {
             id: ma
