@@ -47,11 +47,11 @@ Singleton {
     function toggleMission() { const o = !missionOpen; closeAll(); missionMonitor = Hyprland.focusedMonitor?.name ?? ""; missionOpen = o }
     // where the CC was opened from (screen coords), for signature moves that grow from it
     property var ccSource: null
-    property var ccSourceLast: null
-    property var ccButtonRect: ({})   // screen name → CC bar button rect (opens without a click)
-    function toggleCC(src) {
+    property string ccSourceScreen: ""   // the screen ccSource was clicked on
+    property var ccButtonRect: ({})   // screen name → visible CC bar button rect (opens without a click)
+    function toggleCC(src, screen) {
         const o = !ccOpen; closeAll();
-        if (o) { ccSource = src ?? null; if (src) ccSourceLast = src; }
+        if (o) { ccSource = src ?? null; ccSourceScreen = src ? screen ?? "" : ""; }
         ccOpen = o
     }
     function toggleNC() { const o = !ncOpen; closeAll(); ncOpen = o }

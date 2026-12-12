@@ -66,15 +66,39 @@ function cascadePose(n, c, opening, t, from) {
     const a = s > 0 ? M.springStep(s, fade.response, fade.ratio).x : 0;
     const to = opening ? { scale: 1, y: 0, opacity: 1 } : { scale: r.scale, y: r.y, opacity: 0 };
     const l = (f, g, k) => f + (g - f) * k;
-    const done = s >= Math.max(M.settleTime(r.response, r.ratio), M.settleTime(fade.response, fade.ratio));
+    const done = s >= Math.max(settle(r.response, r.ratio), settle(fade.response, fade.ratio));
     return done ? { scale: to.scale, y: to.y, opacity: to.opacity, done: true }
                 : { scale: l(from.scale, to.scale, u), y: l(from.y, to.y, u),
                     opacity: Math.max(0, Math.min(1, l(from.opacity, to.opacity, a))), done: false };
 }
 
 // reveal backdrop at the CC's progress p: shown only on the CC's screen while the CC is shown
-function backdropState(r, p, here, shown) {
-    if (!r || !here || !shown) return { visible: false, dim: 0, blur: 0, scale: 1 };
+function backdropState(r, p, here, shown, open) {
+    if (!r || !here || !shown) return { visible: false, dim: 0, blur: 0, scale: 1, catches: false };
     const q = Math.max(0, Math.min(1, p));
-    return { visible: true, dim: r.dim * q, blur: r.blur ? q : 0, scale: 1 + ((r.backdropScale ?? 1) - 1) * q };
+    return { visible: true, dim: r.dim * q, blur: r.blur ? q : 0, scale: 1 + ((r.backdropScale ?? 1) - 1) * q,
+             catches: !!open };   // click-through while closing
+}
+
+// settle times are costly (a 1 ms backwards scan); a cascade asks for the same few every frame
+const _settleMemo = {};
+function settle(response, ratio) {
+    const k = response + "|" + ratio;
+    return _settleMemo[k] ?? (_settleMemo[k] = M.settleTime(response, ratio));
+}
+
+// ms after the cascade starts opening when its last row (index rows-1) is at rest
+function cascadeDoneAt(rows, c) {
+    let end = 0;
+    for (let n = 0; n < rows; n++) {
+        const r = rowStart(n, c);
+        end = Math.max(end, staggerStart(n, c) + 1000 * Math.max(settle(r.response, r.ratio), settle(c.fade.response, c.fade.ratio)));
+    }
+    return Math.ceil(end) + 1;
+}
+
+// morph origin for the CC on screen `screen`: the click that opened it if it was on this screen,
+// else this screen's visible CC button (button rects are null while hidden), else none (plain pop)
+function sourceFor(screen, clicked, clickedScreen, buttons) {
+    return pickSource(clickedScreen === screen ? clicked : null, null, buttons ? buttons[screen] ?? null : null);
 }

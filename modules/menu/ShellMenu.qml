@@ -34,7 +34,7 @@ AnimatedPanel {
             MenuItem { text: "System Settings…"; hint: "Super ,"; onTriggered: win.go(() => Ui.openSettings("")) }
             MenuSeparator {}
             MenuItem { text: "Spotlight Search…"; hint: "Super Space"; onTriggered: win.go(() => Ui.launcherOpen = true) }
-            MenuItem { text: "Control Center"; hint: "Super A"; onTriggered: win.go(() => Ui.ccOpen = true) }
+            MenuItem { text: "Control Center"; hint: "Super A"; onTriggered: win.go(() => { if (!Ui.ccOpen) Ui.toggleCC() }) }
             MenuSeparator {}
             MenuItem { text: "Sleep"; onTriggered: win.go(() => Power.sleep()) }
             MenuItem { text: "Restart…"; onTriggered: win.go(() => Ui.confirm = "restart") }

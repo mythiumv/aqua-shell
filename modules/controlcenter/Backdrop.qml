@@ -11,7 +11,7 @@ import "../../services/moves.js" as V
 PanelWindow {
     id: bd
     property var cc
-    readonly property var st: V.backdropState(cc ? cc.moveOn("reveal") : null, cc ? cc.progress : 0, true, cc ? cc.visible : false)
+    readonly property var st: V.backdropState(cc ? cc.moveOn("reveal") : null, cc ? cc.progress : 0, true, cc ? cc.visible : false, cc ? cc.open : false)
 
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -48,5 +48,8 @@ PanelWindow {
         scale: bd.st.scale
     }
     Rectangle { anchors.fill: parent; color: "black"; opacity: bd.st.dim }
-    MouseArea { anchors.fill: parent; onClicked: Ui.ccOpen = false }
+    // click-through while the CC closes, so a click right after closing reaches what's under it
+    mask: st.catches ? null : passThrough
+    Region { id: passThrough }
+    MouseArea { anchors.fill: parent; enabled: bd.st.catches; onClicked: Ui.ccOpen = false }
 }

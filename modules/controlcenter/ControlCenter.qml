@@ -36,17 +36,18 @@ AnimatedPanel {
     function casSwitch(opening) {
         casPhase++;
         casOpening = opening; casT0 = Date.now(); casNow = casT0;
+        casStop.interval = V.cascadeDoneAt(Math.max(1, rowCount + 1), cas) + 50;
         casClock.running = true; casStop.restart();
     }
     onProgressChanged: if (cas && open && !casOpening && progress >= cas.showAt) casSwitch(true)
     onOpenChanged: if (cas && !open && casOpening) casSwitch(false)
     FrameAnimation { id: casClock; onTriggered: win.casNow = Date.now() }
-    Timer { id: casStop; interval: 3000; onTriggered: casClock.running = false }
+    Timer { id: casStop; onTriggered: casClock.running = false }   // runs until the last row rests
     // ── elastic reflow: edit-mode tiles move one after another on the style's spring ──
     readonly property var reflow: moveOn("elasticReflow")
     readonly property var reflowCurve: reflow ? M.springToBezier(reflow.spring.response, reflow.spring.ratio) : null
     // the button it was opened from, mapped from screen into window coords (window: top 6, right 8)
-    readonly property var sourceOnScreen: V.pickSource(Ui.ccSource, Ui.ccSourceLast, Ui.ccButtonRect[screenName] ?? null)
+    readonly property var sourceOnScreen: V.sourceFor(screenName, Ui.ccSource, Ui.ccSourceScreen, Ui.ccButtonRect)
     source: sourceOnScreen && screen ? { x: sourceOnScreen.x - (screen.width - 8 - width), y: sourceOnScreen.y - 6,
                                          w: sourceOnScreen.w, h: sourceOnScreen.h } : null
 

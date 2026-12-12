@@ -102,6 +102,34 @@ TestCase {
         compare(V.backdropState(rv, 0.4, true, false).visible, false, "CC hidden");
         compare(V.backdropState(rv, 0, true, true).dim, 0);
     }
+    // review fix: a cascade frame must stay cheap (8 rows, worst case Over-exaggerated ColorOS 17)
+    function test_cascadeFrameCheap() {
+        const c = M.resolve("coloros-17", { wild: true }).moves.cascade;
+        V.cascadePose(0, c, true, 0, startPose(0, c));       // warm-up may compute once
+        const t0 = Date.now();
+        for (let f = 0; f < 100; f++) for (let r = 0; r < 8; r++) V.cascadePose(r, c, true, f * 16, startPose(r, c));
+        const per = (Date.now() - t0) / 100;
+        verify(per < 0.3, "ms per frame: " + per);
+    }
+    function test_cascadeDoneAt() {
+        const c = M.resolve("coloros-17", { wild: true }).moves.cascade;
+        const end = V.cascadeDoneAt(8, c);
+        verify(V.cascadePose(7, c, true, end, startPose(7, c)).done, "last row done at " + end);
+        verify(!V.cascadePose(7, c, true, end - 50, startPose(7, c)).done);
+    }
+    // review fix: the backdrop only catches clicks while the CC is open (not during its close fade)
+    function test_backdropClickThroughWhileClosing() {
+        verify(V.backdropState(rv, 1, true, true, true).catches);
+        verify(!V.backdropState(rv, 0.6, true, true, false).catches);
+    }
+    // review fix: the morph origin is a click on this screen, else this screen's visible CC button
+    function test_sourceForScreen() {
+        const btn = { "DP-1": { x: 1800, y: 0, w: 30, h: 24 }, "HDMI-A-1": null };
+        compare(V.sourceFor("DP-1", src, "DP-1", btn), src);
+        compare(V.sourceFor("DP-1", src, "HDMI-A-1", btn), btn["DP-1"], "click on another screen");
+        compare(V.sourceFor("HDMI-A-1", null, "", btn), null, "no visible button: plain pop");
+        compare(V.sourceFor("DP-1", null, "", btn), btn["DP-1"]);
+    }
     function test_pickSourceFallback() {
         const r = { x: 1, y: 2, w: 30, h: 24 }, z = { x: 5, y: 5, w: 0, h: 24 };
         compare(V.pickSource(r, null, null), r);
