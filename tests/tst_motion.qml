@@ -266,7 +266,9 @@ TestCase {
         for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
             const a = M.PRESETS[ids[i]], b = M.PRESETS[ids[j]];
             if (JSON.stringify(a.roles) !== JSON.stringify(b.roles) || a.popFrom !== b.popFrom) continue;
-            for (const p of [a, b]) if (p === b) verify(p.sources.some(x => x.indexOf("same values as") >= 0), ids[j] + " = " + ids[i]);
+            // pass when one names the other, or both name the same base (oneui-5, oneui-6 → oneui-8)
+            const base = p => (p.sources.join(" ").match(/same values as ([\w.-]+)/) || [])[1];
+            verify(base(a) === ids[j] || base(b) === ids[i] || (base(a) && base(a) === base(b)), ids[j] + " = " + ids[i]);
         }
     }
     function test_hyprLuaAllPresets() {
@@ -319,6 +321,18 @@ TestCase {
         compare(c15.roles.close.bezier, [0.3, 0, 1, 1]); compare(c15.roles.close.ms, 150);
         compare([c15.popFrom, M.PRESETS["coloros-16"].popFrom, c17.popFrom], [0.8, 0.8, 0.8]);
         compare(M.catalog().find(o => o.os === "coloros").versions.map(v => v.label), ["15", "16", "17"]);
+    }
+
+    function test_oneuiValues() {
+        const o = M.PRESETS["oneui-8"];
+        compare(o.roles.open.bezier, [0.22, 0.25, 0, 1]); compare(o.roles.open.ms, 350);
+        compare(o.roles.close.bezier, [0.33, 0, 0.67, 1]); compare(o.roles.close.ms, 200);
+        compare(o.roles.page.bezier, [0.22, 0.5, 0, 1]); compare(o.roles.page.ms, 450);
+        compare(o.roles.press.bezier, [0, 0, 1, 1]); compare(o.roles.press.ms, 100);
+        compare(o.popFrom, 0.8);
+        compare(M.catalog().find(c => c.os === "oneui").versions.map(v => v.label), ["5", "6", "7", "8", "9.5"]);
+        for (const v of ["5", "6", "7", "9.5"])
+            compare(JSON.stringify(M.PRESETS["oneui-" + v].roles), JSON.stringify(o.roles), v);
     }
 
     function test_baseIsH4() {

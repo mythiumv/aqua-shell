@@ -238,6 +238,32 @@ PRESETS["coloros-17"] = { os: "coloros", osLabel: "ColorOS", version: "17", popF
         "COUI17: COUISpringForce component springs (press, tint, page)"
     ] };
 
+// ── One UI ── Samsung SESL resources (sesl6 = sesl7 = sesl8, byte-identical)
+var SESL_ELASTIC_50 = [0.22, 0.25, 0, 1];   // sesl_elastic_50_menu_popup, recoil release, basic curve
+var SESL_SINE_OUT_80 = [0.17, 0.17, 0.2, 1];
+var ONEUI_ROLES = {
+    open: { bezier: SESL_ELASTIC_50, ms: 350 },              // sesl_menu_popup_enter: scale 0.8→1
+    close: { bezier: [0.33, 0, 0.67, 1], ms: 200 },          // sesl_menu_popup_exit: sine_in_out_33
+    fade: { bezier: SESL_SINE_OUT_80, ms: 150 },             // sesl_dialog_enter alpha
+    fadeOut: { bezier: [0, 0, 1, 1], ms: 100 },              // sesl_dialog_exit alpha
+    move: { bezier: SESL_SINE_OUT_80, ms: 300 },             // sesl_dialog_enter/exit translate
+    // physics (derived): a critically damped spring settling in elastic_50's 350 ms, for drags
+    resize: { bezier: SESL_ELASTIC_50, ms: 350, physics: { response: 0.42, ratio: 1.0 } },
+    press: { bezier: [0, 0, 1, 1], ms: 100 },                // sesl_recoil_pressed, 100 ms
+    tint: { bezier: SESL_ELASTIC_50, ms: 300 },              // SwitchCompat thumb 300 ms
+    page: { bezier: [0.22, 0.5, 0, 1], ms: 450 }             // sesl_fragment_open_enter
+};
+var ONEUI_SOURCES = [
+    "Samsung SESL (github.com/tribalfs/sesl-androidx, sesl6/7/8 branches, identical): appcompat res/anim, res/interpolator, values/integers",
+    "Oneuix OneuixMotion (One UI 8 Settings 16 unpacked) agrees; developer.samsung.com One UI basic curve [0.22, 0.25, 0, 1]"
+];
+for (const v of ["5", "6", "7", "8", "9.5"]) PRESETS["oneui-" + v] = {
+    os: "oneui", osLabel: "One UI", version: v, popFrom: 0.8, hypr: {}, roles: ONEUI_ROLES,
+    sources: (v === "8" ? [] : ["same values as oneui-8: " + (v === "5" || v === "9.5"
+        ? "no SESL source for One UI " + v + "; One UI 6-8 are identical, so 8 stands in"
+        : "SESL resources are byte-identical across One UI 6, 7 and 8")]).concat(ONEUI_SOURCES)
+};
+
 function presetId(id) {
     return typeof id === "string" && Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : "hyperos-4";
 }
