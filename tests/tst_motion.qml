@@ -335,6 +335,12 @@ TestCase {
             compare(JSON.stringify(M.PRESETS["oneui-" + v].roles), JSON.stringify(o.roles), v);
     }
 
+    function test_originosTuned() {
+        compare(["5", "6", "7"].map(v => M.PRESETS["originos-" + v].roles.open.spring.ratio), [0.9, 0.8, 0.72]);
+        for (const v of ["5", "6", "7"]) verify(M.PRESETS["originos-" + v].sources[0].indexOf("tuned:") === 0, v);
+        compare(M.catalog().map(o => o.os), ["aqua", "hyperos", "ios", "coloros", "originos", "oneui"]);
+    }
+
     function test_baseIsH4() {
         compare(M.resolve("test", { speed: 1 }).press.base, 300);
         compare(M.resolve("test", { speed: 1 }).page.base, 1000);

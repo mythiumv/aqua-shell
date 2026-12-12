@@ -264,6 +264,28 @@ for (const v of ["5", "6", "7", "8", "9.5"]) PRESETS["oneui-" + v] = {
         : "SESL resources are byte-identical across One UI 6, 7 and 8")]).concat(ONEUI_SOURCES)
 };
 
+// ── OriginOS ── no published or recreated values: tuned from vivo's own descriptions
+function originPreset(version, popFrom, o) {
+    const sp = (r, z) => ({ spring: { response: r, ratio: z } });
+    return {
+        os: "originos", osLabel: "OriginOS", version: version, popFrom: popFrom, hypr: {},
+        sources: [
+            "tuned: vivo publishes no motion values and no open-source recreation exists; bounce follows vivo's descriptions per version",
+            "vivo.com.cn: OriginOS 5 damped physical motion; 原子动效 6.0 global spring motion with slight overshoot; OriginOS 7 原子动效 7.0 deform, separate, merge and rebound, interruptible from the first frame"
+        ],
+        roles: {
+            open: sp(o[0], o[1]), close: sp(o[2], o[3]),
+            fade: { bezier: [0.25, 0.1, 0.25, 1], ms: 250 }, fadeOut: { bezier: [0.4, 0, 1, 1], ms: 180 },
+            move: sp(o[4], o[5]), resize: sp(o[0], o[1]), press: sp(0.25, o[6]),
+            tint: sp(0.3, 1.0), page: sp(0.45, o[7])
+        }
+    };
+}
+//                                          open        close       move        press page
+PRESETS["originos-5"] = originPreset("5", 0.85, [0.4, 0.9,  0.3, 1.0,   0.4, 1.0,   1.0,  1.0]);
+PRESETS["originos-6"] = originPreset("6", 0.85, [0.38, 0.8, 0.28, 1.0,  0.38, 0.9,  0.85, 1.0]);
+PRESETS["originos-7"] = originPreset("7", 0.8,  [0.36, 0.72, 0.26, 0.95, 0.36, 0.85, 0.75, 0.95]);
+
 function presetId(id) {
     return typeof id === "string" && Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : "hyperos-4";
 }
