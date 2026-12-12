@@ -59,7 +59,7 @@ resize spring (0.35, 0.65) (CouiScaleVisibility 0.35 / bounce 0.35).
 | open | bezier (0.22, 0.25, 0, 1) 350 ms, popFrom 0.8 | sesl_menu_popup_enter: scale 0.8→1, sesl_elastic_50_menu_popup |
 | close | bezier (0.33, 0, 0.67, 1) 200 ms | sesl_menu_popup_exit: sine_in_out_33 |
 | fade | bezier (0.17, 0.17, 0.2, 1) 150 ms | sesl_dialog_enter alpha, sine_out_80 |
-| fadeOut | linear 100 ms | sesl_dialog_exit alpha |
+| fadeOut | bezier (0.37, 0, 0.63, 1) 100 ms | sesl_dialog_exit alpha; no interpolator set, so Android's default AccelerateDecelerateInterpolator (derived cubic fit) |
 | move | bezier (0.17, 0.17, 0.2, 1) 300 ms | sesl_dialog_enter/exit translate |
 | resize | bezier (0.22, 0.25, 0, 1) 350 ms | elastic_50 (popup scale, recoil release) |
 | press | linear 100 ms | sesl_recoil_pressed, sesl_recoil_effect_press_duration |

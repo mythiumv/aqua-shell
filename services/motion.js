@@ -245,7 +245,9 @@ var ONEUI_ROLES = {
     open: { bezier: SESL_ELASTIC_50, ms: 350 },              // sesl_menu_popup_enter: scale 0.8→1
     close: { bezier: [0.33, 0, 0.67, 1], ms: 200 },          // sesl_menu_popup_exit: sine_in_out_33
     fade: { bezier: SESL_SINE_OUT_80, ms: 150 },             // sesl_dialog_enter alpha
-    fadeOut: { bezier: [0, 0, 1, 1], ms: 100 },              // sesl_dialog_exit alpha
+    // sesl_dialog_exit alpha sets no interpolator, so Android plays AccelerateDecelerateInterpolator
+    // (cos ease-in-out ≈ cubic (0.37, 0, 0.63, 1)): derived
+    fadeOut: { bezier: [0.37, 0, 0.63, 1], ms: 100 },
     move: { bezier: SESL_SINE_OUT_80, ms: 300 },             // sesl_dialog_enter/exit translate
     // physics (derived): a critically damped spring settling in elastic_50's 350 ms, for drags
     resize: { bezier: SESL_ELASTIC_50, ms: 350, physics: { response: 0.42, ratio: 1.0 } },

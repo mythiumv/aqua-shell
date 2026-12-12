@@ -329,6 +329,8 @@ TestCase {
         compare(o.roles.close.bezier, [0.33, 0, 0.67, 1]); compare(o.roles.close.ms, 200);
         compare(o.roles.page.bezier, [0.22, 0.5, 0, 1]); compare(o.roles.page.ms, 450);
         compare(o.roles.press.bezier, [0, 0, 1, 1]); compare(o.roles.press.ms, 100);
+        // sesl_dialog_exit alpha has no interpolator → Android default AccelerateDecelerateInterpolator
+        compare(o.roles.fadeOut.bezier, [0.37, 0, 0.63, 1]); compare(o.roles.fadeOut.ms, 100);
         compare(o.popFrom, 0.8);
         compare(M.catalog().find(c => c.os === "oneui").versions.map(v => v.label), ["5", "6", "7", "8", "9.5"]);
         for (const v of ["5", "6", "7", "9.5"])
