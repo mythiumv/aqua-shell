@@ -172,6 +172,22 @@ TestCase {
         const m = V.splitCard(pill, full, 0.5, 6);
         verify(m.w > 128 && m.w < 400 && m.y > 3 && m.y < 35);
     }
+    // review fix: a stopped clock means every pose is settled (style/speed changes can't freeze a layer)
+    function test_elapsedWhenClockStopped() {
+        compare(V.elapsed(true, 1500, 1000), 500);
+        compare(V.elapsed(false, 1500, 1000), Infinity);
+        const h = M.resolve("hyperos-3", {}).moves.islandSplit;
+        compare(V.contentPose(false, V.elapsed(false, 0, 0), h, rest).opacity, 0);
+    }
+    // review fix: split timing only for transitions into / out of the player
+    function test_layerMoveOnlyAroundPlayer() {
+        const h = M.resolve("hyperos-3", {}).moves.islandSplit, i = M.resolve("ios-18", {}).moves.islandMorph;
+        compare(V.layerMove(null, h, "osd", 0), null, "media → OSD stays plain on HyperOS");
+        compare(V.layerMove(null, h, "player", 0), h);
+        compare(V.layerMove(null, h, "media", 0.5), h, "collapsing");
+        compare(V.layerMove(i, null, "osd", 0), i);
+        compare(V.layerMove(null, null, "player", 1), null);
+    }
     function test_pickSourceFallback() {
         const r = { x: 1, y: 2, w: 30, h: 24 }, z = { x: 5, y: 5, w: 0, h: 24 };
         compare(V.pickSource(r, null, null), r);

@@ -140,3 +140,13 @@ function splitCard(pill, full, p, gap) {
     const m = morphRect(pill, { x: full.x, y: pill.y + pill.h + gap, w: full.w, h: full.h }, p);
     return { x: m.x, y: m.y, w: m.w, h: m.h };
 }
+
+// ms since t0 on the island's move clock; a stopped clock means long ago (every pose at rest)
+function elapsed(running, now, t0) { return running ? now - t0 : Infinity; }
+
+// the params an island pill layer moves with: the style's islandMorph, else the split's timing but
+// only while the player opens / is open / closes (cardP = the card's progress), else none (plain)
+function layerMove(morph, split, mode, cardP) {
+    if (morph) return morph;
+    return split && (mode === "player" || cardP > 0.002) ? split : null;
+}

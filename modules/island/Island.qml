@@ -21,7 +21,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "aqua-island"
     WlrLayershell.layer: WlrLayer.Top
-    mask: Region { item: pill; Region { item: card } }
+    mask: Region { item: pill; Region { item: win.split ? (win.carded ? hoverZone : card) : null } }
 
     property var peek: null
     readonly property Item pillItem: pill   // the bar's cut-out follows it
@@ -43,7 +43,10 @@ PanelWindow {
         player: { w: 400, h: 152 + (Lyrics.available ? 70 + 12 : 0) }   // 70 = LyricsBlock.blockH
     })
 
-    onModeChanged: if (!Media.active) Ui.islandExpanded = false
+    onModeChanged: {
+        heldMode = _lastMode; _lastMode = mode;   // islandSplit: the size the pill holds
+        if (!Media.active) Ui.islandExpanded = false;
+    }
 
     // privacy dot: green = microphone, orange = screen shared / recorded; hidden in transient and expanded modes
     readonly property bool dot: o.islandPrivacy && (Privacy.mic || Privacy.screen) && (mode === "idle" || mode === "media" || mode === "timer")
@@ -58,7 +61,10 @@ PanelWindow {
 
     // ── signature moves (not with the Liquid island: the goo owns the body) ──
     readonly property var split: liquid ? null : Theme.move("islandSplit")
-    readonly property var move: liquid ? null : (Theme.move("islandMorph") ?? split)
+    readonly property var morph: liquid ? null : Theme.move("islandMorph")
+    readonly property var move: morph ?? split     // the clock runs for whichever the style has
+    // pill layers: the morph, or the split's timing only around the player (else plain fades)
+    function layerMove() { return V.layerMove(morph, split, mode, cardProg.value); }
     // islandSplit: the expanded player is a card under the pill; the card's own content leaves at once
     readonly property bool carded: !!split && mode === "player"
     readonly property var cardMove: split ? Object.assign({}, split, { pillOutDelayMs: 0, pillOutMs: split.inMs }) : null
@@ -66,9 +72,18 @@ PanelWindow {
     property bool pillHold: false
     onCardedChanged: { pillHold = carded && (split?.pillOutDelayMs ?? 0) > 0; if (pillHold) pillHoldTimer.restart(); }
     Timer { id: pillHoldTimer; interval: (win.split?.pillOutDelayMs ?? 0) + (win.split?.pillOutMs ?? 0); onTriggered: win.pillHold = false }
-    readonly property string pillMode: carded ? (pillHold ? "media" : "idle") : mode
+    // the size the pill holds is the one it had before the player opened
+    property string heldMode: "idle"
+    property string _lastMode: "idle"
+    readonly property string pillMode: carded ? (pillHold ? heldMode : "idle") : mode
     property real moveNow: 0
-    function kick() { moveNow = Date.now(); moveClock.running = true; moveStop.interval = V.contentDoneAt(move) + 50; moveStop.restart(); }
+    readonly property bool moveRunning: moveClock.running
+    onMoveChanged: kick()   // new params (style / speed): settle everything from now
+    function kick() {
+        moveNow = Date.now(); moveClock.running = true;
+        moveStop.interval = Math.max(V.contentDoneAt(morph), V.contentDoneAt(split), V.contentDoneAt(cardMove)) + 50;
+        moveStop.restart();
+    }
     FrameAnimation { id: moveClock; onTriggered: win.moveNow = Date.now() }
     Timer { id: moveStop; onTriggered: { win.moveNow = Date.now(); moveClock.running = false } }
     LiquidSim {
@@ -188,10 +203,20 @@ PanelWindow {
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.06)
         clip: true
+    }
+    // while the card is open, one hover zone covers the pill, the gap and the card: the pill
+    // shrinking from under the pointer (or crossing the gap) doesn't count as leaving
+    Item {
+        id: hoverZone
+        visible: win.carded
+        x: Math.min(pill.x, card.x); y: pill.y
+        width: Math.max(pill.x + pill.width, card.x + card.width) - x
+        height: card.y + card.height - y
         HoverHandler {
+            enabled: win.carded
             onHoveredChanged: {
                 if (hovered) collapseTimer.stop();
-                else if (Ui.islandExpanded && !pill.hovered) collapseTimer.restart();
+                else if (Ui.islandExpanded) collapseTimer.restart();
             }
         }
     }
@@ -206,10 +231,10 @@ PanelWindow {
         readonly property real th: win.sizes[win.pillMode].h + grow / 4
         // morphs between states with the spring; Liquid mode adds jelly on top
         // physics springs (velocity carries through interruptions, e.g. OSD during a morph)
-        SpringValue { id: springW; target: pill.tw; raw: !!win.move
-                      stiffness: win.move ? win.move.spring.stiffness : _r.stiffness; damping: win.move ? win.move.spring.damping : _r.damping }
-        SpringValue { id: springH; target: pill.th; raw: !!win.move
-                      stiffness: win.move ? win.move.spring.stiffness : _r.stiffness; damping: win.move ? win.move.spring.damping : _r.damping }
+        SpringValue { id: springW; target: pill.tw; raw: !!win.morph
+                      stiffness: win.morph ? win.morph.spring.stiffness : _r.stiffness; damping: win.morph ? win.morph.spring.damping : _r.damping }
+        SpringValue { id: springH; target: pill.th; raw: !!win.morph
+                      stiffness: win.morph ? win.morph.spring.stiffness : _r.stiffness; damping: win.morph ? win.morph.spring.damping : _r.damping }
         readonly property real baseW: springW.value
         readonly property real baseH: springH.value
         width: Math.max(40, baseW + goo.jw)
@@ -231,7 +256,7 @@ PanelWindow {
             id: hover
             onHoveredChanged: {
                 if (hovered) collapseTimer.stop();
-                else if (Ui.islandExpanded) collapseTimer.restart();
+                else if (Ui.islandExpanded && !win.carded) collapseTimer.restart();   // carded: the zone decides
             }
         }
         TapHandler {
@@ -245,13 +270,13 @@ PanelWindow {
         Item {
             anchors.fill: parent
             // signature move islandMorph: blurred, scaled crossfade (plain fade without it)
-            IslandPose { id: pose_media; island: win; shown: win.mode === "media" }
+            IslandPose { id: pose_media; island: win; shown: win.mode === "media"; moveFn: win.layerMove }
             opacity: pose_media.opacity
             scale: pose_media.scale
             visible: opacity > 0
             layer.enabled: pose_media.blur > 0.05
             layer.effect: MultiEffect { blurEnabled: true; blurMax: 16; blur: pose_media.blur / 16; autoPaddingEnabled: true }
-            Behavior on opacity { enabled: !win.move; RoleAnim { role: "fade" } }
+            Behavior on opacity { enabled: !pose_media.move; RoleAnim { role: "fade" } }
 
             ClippingRectangle {
                 anchors.left: parent.left
@@ -292,13 +317,13 @@ PanelWindow {
         Item {
             anchors.fill: parent
             // signature move islandMorph: blurred, scaled crossfade (plain fade without it)
-            IslandPose { id: pose_timer; island: win; shown: win.mode === "timer" }
+            IslandPose { id: pose_timer; island: win; shown: win.mode === "timer"; moveFn: win.layerMove }
             opacity: pose_timer.opacity
             scale: pose_timer.scale
             visible: opacity > 0
             layer.enabled: pose_timer.blur > 0.05
             layer.effect: MultiEffect { blurEnabled: true; blurMax: 16; blur: pose_timer.blur / 16; autoPaddingEnabled: true }
-            Behavior on opacity { enabled: !win.move; RoleAnim { role: "fade" } }
+            Behavior on opacity { enabled: !pose_timer.move; RoleAnim { role: "fade" } }
 
             Canvas {
                 id: ring
@@ -356,13 +381,13 @@ PanelWindow {
             anchors.rightMargin: 14
             spacing: 10
             // signature move islandMorph: blurred, scaled crossfade (plain fade without it)
-            IslandPose { id: pose_osd; island: win; shown: win.mode === "osd" }
+            IslandPose { id: pose_osd; island: win; shown: win.mode === "osd"; moveFn: win.layerMove }
             opacity: pose_osd.opacity
             scale: pose_osd.scale
             visible: opacity > 0
             layer.enabled: pose_osd.blur > 0.05
             layer.effect: MultiEffect { blurEnabled: true; blurMax: 16; blur: pose_osd.blur / 16; autoPaddingEnabled: true }
-            Behavior on opacity { enabled: !win.move; RoleAnim { role: "fade" } }
+            Behavior on opacity { enabled: !pose_osd.move; RoleAnim { role: "fade" } }
 
             Icon { icon: Audio.icon; size: 17; fill: 1 }
             Rectangle {
@@ -395,13 +420,13 @@ PanelWindow {
             anchors.rightMargin: 16
             spacing: 9
             // signature move islandMorph: blurred, scaled crossfade (plain fade without it)
-            IslandPose { id: pose_notif; island: win; shown: win.mode === "notif" }
+            IslandPose { id: pose_notif; island: win; shown: win.mode === "notif"; moveFn: win.layerMove }
             opacity: pose_notif.opacity
             scale: pose_notif.scale
             visible: opacity > 0
             layer.enabled: pose_notif.blur > 0.05
             layer.effect: MultiEffect { blurEnabled: true; blurMax: 16; blur: pose_notif.blur / 16; autoPaddingEnabled: true }
-            Behavior on opacity { enabled: !win.move; RoleAnim { role: "fade" } }
+            Behavior on opacity { enabled: !pose_notif.move; RoleAnim { role: "fade" } }
 
             AppIcon {
                 size: 28
@@ -426,14 +451,14 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: 16
             // signature move islandMorph: blurred, scaled crossfade (plain fade without it)
-            IslandPose { id: pose_player; island: win; shown: win.mode === "player"; move: win.split ? win.cardMove : win.move }
+            IslandPose { id: pose_player; island: win; shown: win.mode === "player"; moveFn: () => win.split ? win.cardMove : win.morph }
             parent: win.split ? card : pill
             opacity: pose_player.opacity
             scale: pose_player.scale
             visible: opacity > 0
             layer.enabled: pose_player.blur > 0.05
             layer.effect: MultiEffect { blurEnabled: true; blurMax: 16; blur: pose_player.blur / 16; autoPaddingEnabled: true }
-            Behavior on opacity { enabled: !win.move; RoleAnim { role: "fade"; ms: win.mode === "player" ? 260 : 100; speedScaled: false } }
+            Behavior on opacity { enabled: !pose_player.move; RoleAnim { role: "fade"; ms: win.mode === "player" ? 260 : 100; speedScaled: false } }
             id: player
             readonly property var p: Media.active
 
