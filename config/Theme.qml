@@ -57,6 +57,8 @@ Singleton {
     readonly property real k: speed * (wild ? 1.7 : 1)
     readonly property string motionStyle: M.presetId(o.motionStyle)
     readonly property var m: M.resolve(motionStyle, { speed: speed, smooth: smooth, wild: wild })
+    // a signature move's params for the current style, or null (switch off, or the style lacks it)
+    function move(id) { return o.motionMoves && m.moves[id] ? m.moves[id] : null }
     function easing(name) {
         switch (name) {
         case "OutBack": return Easing.OutBack;

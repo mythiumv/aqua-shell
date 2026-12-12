@@ -31,9 +31,12 @@ TestCase {
         const roles = {};
         for (const n of M.ROLES) roles[n] = { spring: { response: 0.9, ratio: 0.35 } };
         M.PRESETS.test = { os: "test", osLabel: "Test", version: "test", hidden: true, popFrom: 0.6,
-                           roles: roles, hypr: {}, sources: ["fixture"] };
+                           roles: roles, hypr: {}, sources: ["fixture"],
+                           moves: { cascade: { mode: "x", staggerMs: 30, spring: { response: 0.4, ratio: 0.8 } }, reveal: { dim: 0.3 } } };
+        M.PRESETS["test-child"] = Object.assign({}, M.PRESETS.test, { extends: "test",
+                           moves: { cascade: { staggerMs: 50 }, reveal: null } });
     }
-    function cleanupTestCase() { delete M.PRESETS.test; }
+    function cleanupTestCase() { delete M.PRESETS.test; delete M.PRESETS["test-child"]; }
 
     // ── Task 1: spring math ──
     function test_stepEnds() {
@@ -242,7 +245,7 @@ TestCase {
     // fades must never be springs: an underdamped fade would cross 0 early and hide a panel
     function test_fadesAreNotSprings() {
         for (const id in M.PRESETS) {
-            if (id === "test") continue;
+            if (id.indexOf("test") === 0) continue;
             for (const r of ["fade", "fadeOut"]) verify(!M.PRESETS[id].roles[r].spring, id + "." + r);
         }
     }
@@ -262,7 +265,7 @@ TestCase {
     }
     // presets with identical motion must say so in their sources
     function test_identicalPresetsDeclared() {
-        const ids = Object.keys(M.PRESETS).filter(i => i !== "test");
+        const ids = Object.keys(M.PRESETS).filter(i => i.indexOf("test") !== 0);
         for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
             const a = M.PRESETS[ids[i]], b = M.PRESETS[ids[j]];
             if (JSON.stringify(a.roles) !== JSON.stringify(b.roles) || a.popFrom !== b.popFrom) continue;
@@ -341,6 +344,43 @@ TestCase {
         compare(["5", "6", "7"].map(v => M.PRESETS["originos-" + v].roles.open.spring.ratio), [0.9, 0.8, 0.72]);
         for (const v of ["5", "6", "7"]) verify(M.PRESETS["originos-" + v].sources[0].indexOf("tuned:") === 0, v);
         compare(M.catalog().map(o => o.os), ["aqua", "hyperos", "ios", "coloros", "originos", "oneui"]);
+    }
+
+    // ── signature moves ──
+    function test_movesInherit() {
+        const c = M.resolve("test-child", {}).moves;
+        compare(c.cascade.mode, "x"); compare(c.cascade.staggerMs, 50);
+        compare(c.cascade.spring.response, 0.4);
+        verify(c.reveal === undefined, "child drops reveal");
+        compare(M.resolve("test", {}).moves.reveal.dim, 0.3);
+    }
+    function test_movesScale() {
+        const m = M.resolve("test", { speed: 1.35 }).moves.cascade;
+        compare(m.staggerMs, Math.round(30 * 1.35));
+        const kd = M.springToKD(0.4 * 1.35, 0.8);
+        verify(Math.abs(m.spring.stiffness - kd.stiffness) < 1e-6 && Math.abs(m.spring.damping - kd.damping) < 1e-6);
+        compare(M.resolve("test", { wild: true }).moves.cascade.spring.ratio, M.wildRatio(0.8));
+        compare(M.resolve("test", { speed: 1.7, smooth: true }).moves.cascade.spring.ratio, 1);
+        compare(M.resolve("test", {}).moves.cascade.spring.ratio, 0.8);
+    }
+    function test_classicNoMoves() { compare(M.resolve("aqua-classic", {}).moves, {}) }
+    function test_moveIdsKnown() {
+        for (const id in M.PRESETS) {
+            const p = M.PRESETS[id];
+            if (p.extends) verify(M.PRESETS[p.extends] !== undefined, id + " extends " + p.extends);
+            for (const k in (p.moves || {})) verify(M.MOVES.indexOf(k) >= 0, id + "." + k);
+        }
+    }
+    function test_movesValues() {
+        const c = M.PRESETS["coloros-17"].moves.cascade;
+        compare([c.fromScale, c.scaleStep, c.fromY, c.responseStep, c.staggerMs, c.showAt], [0.8, 0.05, -27, 0.05, 16, 0.86]);
+        compare(c.spring, { response: 0.3, ratio: 0.75 });
+        const g = M.resolve("ios-27", {}).moves;
+        compare(g.glassMorph.contentAt, 0.35); compare(g.glassMorph.radiusFrom, "pill");
+        verify(g.cascade === undefined, "ios-27 drops cascade"); compare(g.reveal.backdropScale, 0.95);
+        compare(M.resolve("hyperos-4", {}).moves.reveal, { dim: 0.2, blur: true, backdropScale: 1 });
+        compare(M.resolve("hyperos-4", {}).moves.cascade.staggerMs, 25);
+        compare(Object.keys(M.resolve("oneui-8", {}).moves), ["reveal"]);
     }
 
     function test_baseIsH4() {

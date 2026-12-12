@@ -31,6 +31,7 @@ Singleton {
             property int radius: 22
             property string font: "Adwaita Sans"
             property string motion: "balanced"      // relaxed | balanced | fast
+            property bool motionMoves: true         // Signature moves: per-style choreography (motion.js moves)
             property bool motionSmooth: false       // Extra smooth: slower, softer, windows included
             property string motionStyle: "hyperos-4" // Animation style: a services/motion.js PRESETS id
 

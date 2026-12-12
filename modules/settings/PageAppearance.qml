@@ -133,5 +133,10 @@ ColumnLayout {
             subtitle: "Slower, softer animations everywhere, windows included"
             SToggle { checked: page.o.motionSmooth; onToggled: v => page.o.motionSmooth = v }
         }
+        SRow {
+            title: "Signature moves"
+            subtitle: "Choreography like the real phone, not just its timing"
+            SToggle { checked: page.o.motionMoves; onToggled: v => page.o.motionMoves = v }
+        }
     }
 }

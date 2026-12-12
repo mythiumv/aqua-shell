@@ -73,6 +73,10 @@ var ROLES = ["open", "close", "fade", "fadeOut", "move", "resize", "press", "tin
 var QT_EASINGS = ["Linear", "OutBack", "InCubic", "OutCubic", "InQuint", "OutQuart"];
 var OS_ORDER = ["aqua", "hyperos", "ios", "coloros", "originos", "oneui"];
 // Over-exaggerated stretches these (today's Theme.k); the rest follow speed only
+// signature moves (docs/specs/2026-12-12-signature-moves-design.md); params per preset in `moves`,
+// inherited through `extends` (a move set to null is dropped)
+var MOVES = ["glassMorph", "cascade", "reveal", "elasticReflow"];
+
 var WILD_STRETCH = ["open", "move", "resize", "press"];
 
 // A role is one of:
@@ -288,6 +292,43 @@ PRESETS["originos-5"] = originPreset("5", 0.85, [0.4, 0.9,  0.3, 1.0,   0.4, 1.0
 PRESETS["originos-6"] = originPreset("6", 0.85, [0.38, 0.8, 0.28, 1.0,  0.38, 0.9,  0.85, 1.0]);
 PRESETS["originos-7"] = originPreset("7", 0.8,  [0.36, 0.72, 0.26, 0.95, 0.36, 0.85, 0.75, 0.95]);
 
+// ── signature moves: Control Center (docs/research/2026-12-12-moves-cc.md) ──
+PRESETS["ios-18"].moves = {
+    reveal: { dim: 0.1, blur: true, backdropScale: 0.95 },
+    cascade: { fromScale: 1, scaleStep: 0, fromY: -12, spring: { response: 0.5, ratio: 0.85 }, responseStep: 0,
+               staggerMs: 33, showAt: 0.3, fade: { response: 0.25, ratio: 1 }, fadeOut: { response: 0.2, ratio: 1 } },
+    elasticReflow: { delayMs: 15, spring: { response: 0.5, ratio: 0.85 } }
+};
+PRESETS["ios-15"].extends = "ios-18";      // same moves as ios-18 (no iOS 15 footage)
+PRESETS["ios-27"].extends = "ios-18";
+PRESETS["ios-27"].moves = { cascade: null,
+    glassMorph: { spring: { response: 0.5, ratio: 0.7 }, contentAt: 0.35, radiusFrom: "pill" } };
+var HYPEROS_CC_MOVES = {
+    reveal: { dim: 0.2, blur: true, backdropScale: 1 },
+    cascade: { fromScale: 1, scaleStep: 0, fromY: -16, spring: { response: 0.35, ratio: 0.95 }, responseStep: 0,
+               staggerMs: 25, showAt: 0.2, fade: { response: 0.2, ratio: 1 }, fadeOut: { response: 0.15, ratio: 1 } }
+};
+PRESETS["hyperos-3"].moves = HYPEROS_CC_MOVES;
+PRESETS["hyperos-2"].extends = "hyperos-3";
+PRESETS["hyperos-4"].extends = "hyperos-3";
+var BACKDROP_ONLY = { reveal: { dim: 0.2, blur: true, backdropScale: 1 } };
+PRESETS["coloros-15"].moves = BACKDROP_ONLY;
+PRESETS["coloros-16"].moves = BACKDROP_ONLY;
+PRESETS["coloros-17"].moves = {
+    reveal: { dim: 0.2, blur: true, backdropScale: 1 },
+    // ColorOS 17 SystemUI QsModel: row n from 0.8 − 0.05n, response 0.3 + 0.05(n+1), 16 ms apart
+    cascade: { fromScale: 0.8, scaleStep: 0.05, fromY: -27, spring: { response: 0.3, ratio: 0.75 }, responseStep: 0.05,
+               staggerMs: 16, showAt: 0.86, fade: { response: 0.35, ratio: 1 }, fadeOut: { response: 0.2, ratio: 1 } }
+};
+PRESETS["originos-6"].moves = {
+    reveal: { dim: 0.15, blur: true, backdropScale: 1 },
+    cascade: { fromScale: 0.8, scaleStep: 0, fromY: 0, spring: { response: 0.38, ratio: 0.8 }, responseStep: 0,
+               staggerMs: 33, showAt: 0.15, fade: { response: 0.2, ratio: 1 }, fadeOut: { response: 0.15, ratio: 1 } }
+};
+PRESETS["originos-5"].extends = "originos-6";
+PRESETS["originos-7"].extends = "originos-6";
+for (const v of ["5", "6", "7", "8", "9.5"]) PRESETS["oneui-" + v].moves = { reveal: { dim: 0.3, blur: true, backdropScale: 1 } };
+
 function presetId(id) {
     return typeof id === "string" && Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : "hyperos-4";
 }
@@ -360,12 +401,50 @@ function resolve(id, mods) {
     }
     // Panel close opacity (AnimatedPanel): Hyprland blurs only pixels above 30 % alpha, so the
     // frost would vanish mid-close. Hold solid for the close motion, then play the preset's fade.
+    out.moves = _scaleMoves(_movesOf(presetId(id)), speed, smooth, wild);
     const f = out.fadeOut, hold = Math.max(0, out.close.duration - f.duration);
     f.heldDuration = f.duration + hold;
     if (f.kind === "curve") {
         const h = hold / f.heldDuration, sc = 1 - h;
         f.heldCurve = hold <= 0 ? f.curve : [h / 3, 0, 2 * h / 3, 0, h, 0].concat(
             f.curve.map((v, i) => i % 2 ? v : Math.round((h + sc * v) * 1e5) / 1e5));
+    }
+    return out;
+}
+
+// merged moves of a preset: parent (extends) first, child keys override per move, null drops
+function _movesOf(id, seen) {
+    const p = PRESETS[id];
+    if (!p) return {};
+    seen = seen || [];
+    if (seen.indexOf(id) >= 0) return {};
+    const out = p.extends ? _movesOf(p.extends, seen.concat([id])) : {};
+    const own = p.moves || {};
+    for (const k in own) {
+        if (own[k] === null) delete out[k];
+        else out[k] = Object.assign({}, out[k] || {}, own[k]);
+    }
+    return out;
+}
+
+// modifiers: *Ms keys × speed; springs: response × speed, ratio wild/smooth like the roles
+function _scaleMoves(moves, speed, smooth, wild) {
+    const out = {};
+    for (const k in moves) {
+        const m = {};
+        for (const key in moves[k]) {
+            const v = moves[k][key];
+            if (v && typeof v === "object" && v.response !== undefined && v.ratio !== undefined) {
+                let ratio = v.ratio;
+                if (smooth) ratio = Math.max(ratio, 1);
+                if (wild) ratio = wildRatio(ratio);
+                const kd = springToKD(v.response * speed, ratio);
+                m[key] = { response: v.response * speed, ratio: ratio, stiffness: kd.stiffness, damping: kd.damping };
+            } else if (/Ms$/.test(key) && typeof v === "number") {
+                m[key] = Math.round(v * speed);
+            } else m[key] = v;
+        }
+        out[k] = m;
     }
     return out;
 }
