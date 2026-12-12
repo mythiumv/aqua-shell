@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.config
 import qs.services
+import "services/motion.js" as M
 import qs.modules.bar
 import qs.modules.island
 import qs.modules.controlcenter
@@ -87,6 +88,13 @@ ShellRoot {
         function wallpaper(path: string): void { Wall.set(path) }
         function playPause(): void { Media.active?.togglePlaying() }
         function next(): void { Media.active?.next() }
+        // Animation style: no id lists the presets; a known id switches to it
+        function motion(id: string): string {
+            if (!id) return Config.o.motionStyle + " | " + Object.keys(M.PRESETS).join(" ");
+            if (M.presetId(id) !== id) return "unknown: " + id;
+            Config.o.motionStyle = id;
+            return id;
+        }
         function previous(): void { Media.active?.previous() }
     }
 

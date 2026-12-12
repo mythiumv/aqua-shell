@@ -3,10 +3,15 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 import qs.widgets
+import "../../services/motion.js" as M
 
 ColumnLayout {
     id: page
     readonly property var o: Config.o
+    // Animation style picker: OS row, then that OS's versions
+    readonly property var styles: M.catalog()
+    readonly property string styleOs: M.PRESETS[Theme.motionStyle].os
+    readonly property var styleVersions: (styles.find(s => s.os === styleOs) ?? { versions: [] }).versions
     spacing: 22
 
     SGroup {
@@ -92,6 +97,27 @@ ColumnLayout {
             title: "Custom font"
             subtitle: "Any installed font family"
             STextField { implicitWidth: 160; text: page.o.font; onAccepted: t => { if (t.trim()) page.o.font = t.trim() } }
+        }
+        SRow {
+            title: "Animation style"
+            subtitle: "Move like another phone OS"
+            SSegmented {
+                options: page.styles.map(s => ({ label: s.label, value: s.os }))
+                current: page.styleOs
+                onPicked: v => {
+                    const s = page.styles.find(x => x.os === v);
+                    if (s && v !== page.styleOs) page.o.motionStyle = s.versions[s.versions.length - 1].id;
+                }
+            }
+        }
+        SRow {
+            title: "Version"
+            visible: page.styleVersions.length > 0
+            SSegmented {
+                options: page.styleVersions.map(v => ({ label: v.label, value: v.id }))
+                current: Theme.motionStyle
+                onPicked: v => page.o.motionStyle = v
+            }
         }
         SRow {
             title: "Animation speed"

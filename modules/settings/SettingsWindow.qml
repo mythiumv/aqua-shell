@@ -22,7 +22,7 @@ FloatingWindow {
         { id: "network", title: "Network", icon: "wifi", color: "#0a84ff", keys: "wifi ethernet bluetooth internet" },
         { id: "sound", title: "Sound", icon: "volume_up", color: "#ff375f", keys: "audio volume output input microphone speaker headphones" },
         { sep: true },
-        { id: "appearance", title: "Appearance", icon: "palette", color: "#5e5ce6", keys: "accent colour color glass blur font animation speed radius corners" },
+        { id: "appearance", title: "Appearance", icon: "palette", color: "#5e5ce6", keys: "accent colour color glass blur font animation speed radius corners animation style motion hyperos ios coloros originos oneui one ui version" },
         { id: "wallpaper", title: "Wallpaper", icon: "wallpaper", color: "#32ade6", keys: "background image desktop" },
         { id: "menubar", title: "Menu Bar", icon: "web_asset", color: "#636366", keys: "clock time date telemetry stats cpu gpu ram temperature network workspaces" },
         { id: "island", title: "Dynamic Island", icon: "auto_awesome", color: "#1c1c1e", keys: "island media volume osd notification" },
