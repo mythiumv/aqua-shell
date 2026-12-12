@@ -11,7 +11,9 @@ Singleton {
     id: root
     property var micApps: []
     readonly property bool mic: micApps.length > 0
-    property bool screencast: false
+    // live shares: Hyprland sends one start/stop per share with no id, so count them
+    property int casts: 0
+    readonly property bool screencast: casts > 0
     readonly property bool screen: screencast || Recorder.recording
 
     // live stream of PipeWire changes; any source-output change re-reads the list
@@ -42,6 +44,6 @@ Singleton {
     Connections {
         target: Hyprland
         // screencast>>STATE,OWNER — STATE 1 = started, 0 = stopped
-        function onRawEvent(e) { if (e.name === "screencast") root.screencast = e.data.split(",")[0] === "1" }
+        function onRawEvent(e) { if (e.name === "screencast") root.casts = Math.max(0, root.casts + (e.data.split(",")[0] === "1" ? 1 : -1)) }
     }
 }
