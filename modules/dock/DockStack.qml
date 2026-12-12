@@ -16,7 +16,7 @@ AnimatedPanel {
     margins { bottom: Config.o.dockSize + 30; left: Math.min((screen?.width ?? 1920) - contentWidth - 6, Math.max(6, Ui.stackX - contentWidth / 2)) }
     contentWidth: 4 * 92 + 28
     contentHeight: card.height
-    open: Ui.stackOpen
+    open: Ui.stackOpen && Ui.onScreen(screenName)
     origin: Item.Bottom
     onDismissed: Ui.stackOpen = false
 

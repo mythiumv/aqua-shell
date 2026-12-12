@@ -24,10 +24,13 @@ PanelWindow {
     visible: false
     WlrLayershell.namespace: "aqua-panel"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: Ui.launcherOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: win.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     mask: Region { item: card }
 
-    readonly property bool open: Ui.launcherOpen
+    readonly property bool open: Ui.launcherOpen && Ui.onScreen(screenName)
+    // the screen this copy lives on, read once: re-reading `screen` in `open` loops when the window maps
+    property string screenName: ""
+    Component.onCompleted: screenName = screen?.name ?? ""
     property int sel: 0
 
     // rows: calculator result, apps, web search

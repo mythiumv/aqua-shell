@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import qs.config
 import "cc.js" as CC
 
@@ -33,7 +34,7 @@ Singleton {
         file = dir + "/Recording " + stamp + ".mp4";
         _stopping = false;
         _lastErr = "";
-        proc.command = ["sh", "-c", 'mkdir -p "$1" && shift && exec gpu-screen-recorder "$@"', "sh", dir].concat(CC.recArgs(Config.o, file));
+        proc.command = ["sh", "-c", 'mkdir -p "$1" && shift && exec gpu-screen-recorder "$@"', "sh", dir].concat(CC.recArgs(Config.o, file, Hyprland.focusedMonitor?.name));
         proc.running = true;
     }
 

@@ -46,12 +46,14 @@ var RES = { "480": "854x480", "720": "1280x720", "1080": "1920x1080", "1440": "2
 var FPS = [24, 30, 60, 120];
 var CODECS = ["h264", "hevc", "av1"];
 
-// gpu-screen-recorder arguments; anything unexpected falls back to the defaults
-function recArgs(s, file) {
+// gpu-screen-recorder arguments; anything unexpected falls back to the defaults.
+// monitor: connector name of the screen to record (e.g. "DP-2"); otherwise gsr's first monitor
+function recArgs(s, file, monitor) {
     const fps = FPS.indexOf(Number(s.recFps)) >= 0 ? Number(s.recFps) : 60;
     const codec = CODECS.indexOf(s.recCodec) >= 0 ? s.recCodec : "av1";
     const kbps = Math.round(Math.max(5, Math.min(150, Number(s.recMbps) || 40)) * 1000);
-    return ["-w", "screen", "-s", RES[s.recRes] || RES["1080"], "-f", String(fps), "-k", codec, "-fm", "cfr",
+    const target = /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(String(monitor || "")) ? String(monitor) : "screen";
+    return ["-w", target, "-s", RES[s.recRes] || RES["1080"], "-f", String(fps), "-k", codec, "-fm", "cfr",
         "-a", "default_output"]
         .concat(s.recAutoBitrate === false ? ["-bm", "cbr", "-q", String(kbps)] : ["-bm", "qp", "-q", "very_high"])
         .concat(["-o", file]);

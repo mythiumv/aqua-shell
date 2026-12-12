@@ -16,7 +16,7 @@ AnimatedPanel {
     margins { top: 3; left: Math.max(6, Ui.windowMenuX) }
     contentWidth: 250
     contentHeight: card.height
-    open: Ui.windowMenuOpen && w !== null
+    open: Ui.windowMenuOpen && w !== null && Ui.onScreen(screenName)
     origin: Item.TopLeft
     onDismissed: Ui.windowMenuOpen = false
 

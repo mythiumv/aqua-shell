@@ -8,6 +8,9 @@ import qs.config
 PanelWindow {
     id: win
     property bool open: false
+    // the screen this copy lives on, read once: re-reading `screen` in `open` loops when the window maps
+    property string screenName: ""
+    Component.onCompleted: screenName = screen?.name ?? ""
     property var grabWith: []
     property int origin: Item.TopRight
     property real slideX: 0

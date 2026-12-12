@@ -83,7 +83,7 @@ PanelWindow {
 
             BarButton {
                 padding: 9
-                active: Ui.menuOpen
+                active: Ui.menuOpen && Ui.onScreen(root.screen?.name)
                 Icon { visible: !Theme.classic; icon: "blur_on"; size: 18; fill: 1 }
                 HappyComputer { visible: Theme.classic; size: 16 }
                 onClicked: Ui.toggleMenu()
@@ -91,7 +91,7 @@ PanelWindow {
             BarButton {
                 id: appBtn
                 visible: root.o.barAppName
-                active: Ui.windowMenuOpen
+                active: Ui.windowMenuOpen && Ui.onScreen(root.screen?.name)
                 onClicked: if (root.app) Ui.toggleWindowMenu(appBtn.mapToItem(null, 0, 0).x)
                 Label {
                     text: root.appName
@@ -164,12 +164,12 @@ PanelWindow {
             }
             BarButton {
                 visible: root.o.barControlCenter
-                active: Ui.ccOpen
+                active: Ui.ccOpen && Ui.onScreen(root.screen?.name)
                 Icon { icon: "toggle_on"; size: 20 }
                 onClicked: Ui.toggleCC()
             }
             BarButton {
-                active: Ui.ncOpen
+                active: Ui.ncOpen && Ui.onScreen(root.screen?.name)
                 Icon {
                     visible: Config.o.dnd
                     icon: "dark_mode"

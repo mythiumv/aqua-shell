@@ -12,7 +12,7 @@ AnimatedPanel {
     anchors { top: true; right: true; bottom: true }
     margins { top: 6; right: 8; bottom: 8 }
     contentWidth: 372
-    open: Ui.ncOpen
+    open: Ui.ncOpen && Ui.onScreen(screenName)
     origin: Item.TopRight
     slideX: 80
     onDismissed: Ui.ncOpen = false

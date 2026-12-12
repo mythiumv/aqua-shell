@@ -52,6 +52,12 @@ TestCase {
         compare(CC.recArgs(s, "/v/a.mp4"), ["-w", "screen", "-s", "1280x720", "-f", "30", "-k", "hevc", "-fm", "cfr",
             "-a", "default_output", "-bm", "cbr", "-q", "40000", "-o", "/v/a.mp4"])
     }
+    function test_recMonitor() {
+        compare(CC.recArgs(rec, "f", "DP-2")[1], "DP-2");
+        compare(CC.recArgs(rec, "f", "HDMI-A-1")[1], "HDMI-A-1");
+        compare(CC.recArgs(rec, "f", "")[1], "screen");
+        compare(CC.recArgs(rec, "f", "-o /tmp/x")[1], "screen");
+    }
     function test_recRes() {
         compare(CC.recArgs(Object.assign({}, rec, { recRes: "480" }), "f")[3], "854x480");
         compare(CC.recArgs(Object.assign({}, rec, { recRes: "1440" }), "f")[3], "2560x1440");

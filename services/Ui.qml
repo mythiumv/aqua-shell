@@ -28,6 +28,19 @@ Singleton {
     property bool claudePopped: false   // shown as a real window instead of the floating panel
     property string confirm: ""   // "", "restart", "shutdown", "logout"
 
+    // panels open on the monitor that had focus when they opened, not on every screen
+    property string panelMonitor: ""
+    function onScreen(name) { return !panelMonitor || name === panelMonitor }
+    function _here() { panelMonitor = Hyprland.focusedMonitor?.name ?? "" }
+    onCcOpenChanged: if (ccOpen) _here()
+    onNcOpenChanged: if (ncOpen) _here()
+    onLauncherOpenChanged: if (launcherOpen) _here()
+    onMenuOpenChanged: if (menuOpen) _here()
+    onWindowMenuOpenChanged: if (windowMenuOpen) _here()
+    onStackOpenChanged: if (stackOpen) _here()
+    onAboutOpenChanged: if (aboutOpen) _here()
+    onConfirmChanged: if (confirm) _here()
+
     function closeAll() { ccOpen = false; ncOpen = false; launcherOpen = false; menuOpen = false; missionOpen = false; windowMenuOpen = false; stackOpen = false }
     function toggleStack(x) { const o = !stackOpen; closeAll(); stackX = x; stackOpen = o }
     function toggleWindowMenu(x) { const o = !windowMenuOpen; closeAll(); windowMenuX = x; windowMenuOpen = o }

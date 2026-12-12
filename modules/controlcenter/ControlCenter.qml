@@ -14,7 +14,7 @@ AnimatedPanel {
     margins { top: 6; right: 8 }
     contentWidth: 336
     contentHeight: card.height
-    open: Ui.ccOpen
+    open: Ui.ccOpen && Ui.onScreen(screenName)
     origin: Item.TopRight
     onDismissed: Ui.ccOpen = false
 

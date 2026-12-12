@@ -17,7 +17,10 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    readonly property bool open: Ui.confirm !== ""
+    readonly property bool open: Ui.confirm !== "" && Ui.onScreen(screenName)
+    // the screen this copy lives on, read once: re-reading `screen` in `open` loops when the window maps
+    property string screenName: ""
+    Component.onCompleted: screenName = screen?.name ?? ""
     property string action: ""
     property int left: 60
 
