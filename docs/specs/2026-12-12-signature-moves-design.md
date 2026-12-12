@@ -72,6 +72,7 @@ Aqua Classic).
 | ● `reveal` | a full-screen backdrop behind the panel dims and blurs, ramping with open progress | HyperOS 2–4, iOS |
 | ● `elasticReflow` | edit-mode tiles reflow with the preset's bounce and a slight per-tile delay | iOS 18, iOS 27 |
 | `islandMorph` | island pill ↔ card morph | One UI 7, One UI 9.5, OriginOS 5 |
+| `islandSplit` | the expanded island opens as a separate card under the pill (added by the island research) | HyperOS 3, 4, One UI 9.5 |
 | `dropletMerge` | island/dock bubbles merge and split like liquid | OriginOS 6, 7 |
 | `rubberBand` | lists stretch past their ends and spring back | iOS 15+ |
 | `ripple` | press ripple + surface deformation | One UI 8, 9.5 |
