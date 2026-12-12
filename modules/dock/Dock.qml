@@ -111,7 +111,8 @@ PanelWindow {
             id: dockSlide
             y: win.shown ? 0 : win.maxSize + 40
             Behavior on y {
-                RoleAnim { role: win.shown ? "open" : "close"; ms: win.shown ? NaN : 260; speedScaled: win.shown; overshootOverride: 1.1 }
+                id: by
+                RoleAnim { role: by.targetValue === 0 ? "open" : "close"; ms: by.targetValue === 0 ? NaN : 260; speedScaled: by.targetValue === 0; overshootOverride: 1.1 }
             }
         }
 

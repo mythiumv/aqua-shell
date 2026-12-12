@@ -92,18 +92,23 @@ PanelWindow {
         }, Translate {
             id: slide
             x: win.open ? 0 : win.slideX
+            // direction from targetValue: the animation starts before win.open bindings update
+            // (tests/tst_behaviordirection.qml)
             Behavior on x {
-                RoleAnim { role: win.open ? "open" : "close"; overshootOverride: 1.1 }
+                id: bx
+                RoleAnim { role: bx.targetValue === 0 ? "open" : "close"; overshootOverride: 1.1 }
             }
         }]
         Behavior on scale {
-            RoleAnim { role: win.open ? "open" : "close" }
+            id: bs
+            RoleAnim { role: bs.targetValue === 1 ? "open" : "close" }
         }
         // Hyprland only blurs pixels above ignore_alpha (0.3), so a long fade makes the frost pop
         // in/out halfway through. Reach full opacity almost at once on open; on close stay solid
         // while shrinking and drop only at the very end.
         Behavior on opacity {
-            RoleAnim { role: win.open ? "fade" : "fadeOut"; ms: win.open ? 60 : NaN; speedScaled: !win.open }
+            id: bo
+            RoleAnim { role: bo.targetValue === 1 ? "fade" : "fadeOut"; ms: bo.targetValue === 1 ? 60 : NaN; speedScaled: bo.targetValue !== 1 }
         }
         onOpacityChanged: if (opacity === 0 && !win.open) win.visible = false
     }

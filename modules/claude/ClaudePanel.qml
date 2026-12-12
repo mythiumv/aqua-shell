@@ -31,7 +31,8 @@ PanelWindow {
         height: win.open ? parent.height : 0
         clip: true
         Behavior on height {
-            RoleAnim { role: win.open ? "open" : "close"; ms: win.open ? NaN : 320; overshootOverride: Theme.wild ? 1.6 : 0.5 }
+            id: bh
+            RoleAnim { role: bh.targetValue > 0 ? "open" : "close"; ms: bh.targetValue > 0 ? NaN : 320; overshootOverride: Theme.wild ? 1.6 : 0.5 }
         }
         opacity: height > 1 ? 1 : 0
         onHeightChanged: if (height === 0 && !win.open) win.visible = false

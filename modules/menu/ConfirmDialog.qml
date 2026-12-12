@@ -80,7 +80,7 @@ PanelWindow {
             color: Qt.rgba(0.16, 0.16, 0.17, 0.72)
             scale: win.open ? 1 : 0.85
             opacity: win.open ? 1 : 0
-            Behavior on scale { RoleAnim { role: win.open ? "open" : "close" } }
+            Behavior on scale { id: bs; RoleAnim { role: bs.targetValue === 1 ? "open" : "close" } }
             Behavior on opacity { RoleAnim { role: "fade"; ms: 160; speedScaled: false } }
 
             ColumnLayout {

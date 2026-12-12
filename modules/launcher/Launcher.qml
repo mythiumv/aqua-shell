@@ -130,8 +130,8 @@ PanelWindow {
             transformOrigin: Item.Top
             scale: win.open ? 1 : 0.92
             opacity: win.open ? 1 : 0
-            Behavior on scale { RoleAnim { role: win.open ? "open" : "close" } }
-            Behavior on opacity { RoleAnim { role: "fade"; ms: win.open ? 160 : 200; speedScaled: !win.open } }
+            Behavior on scale { id: bs; RoleAnim { role: bs.targetValue === 1 ? "open" : "close" } }
+            Behavior on opacity { id: bo; RoleAnim { role: "fade"; ms: bo.targetValue === 1 ? 160 : 200; speedScaled: bo.targetValue !== 1 } }
             onOpacityChanged: if (opacity === 0 && !win.open) win.visible = false
 
             // search field
