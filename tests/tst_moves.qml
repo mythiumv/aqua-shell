@@ -130,6 +130,48 @@ TestCase {
         compare(V.sourceFor("HDMI-A-1", null, "", btn), null, "no visible button: plain pop");
         compare(V.sourceFor("DP-1", null, "", btn), btn["DP-1"]);
     }
+    // island: content poses (islandMorph / islandSplit)
+    readonly property var hidden: ({ opacity: 0, scale: 1, blur: 0 })
+    readonly property var rest: ({ opacity: 1, scale: 1, blur: 0 })
+    function test_contentInWaitsThenSharpens() {
+        const c = M.resolve("ios-18", {}).moves.islandMorph;
+        const a = V.contentPose(true, 50, c, hidden);
+        compare(a.opacity, 0, "waits inStartMs");
+        verify(Math.abs(a.scale - 0.9) < 1e-9 && a.blur === 8);
+        const m = V.contentPose(true, 165, c, hidden);
+        verify(m.opacity > 0 && m.opacity < 1 && m.blur > 0 && m.blur < 8 && m.scale > 0.9 && m.scale < 1, JSON.stringify(m));
+        const b = V.contentPose(true, 230, c, hidden);
+        compare([b.opacity, b.scale, b.blur, b.done], [1, 1, 0, true]);
+    }
+    function test_contentOutBlursAndGrows() {
+        const c = M.resolve("ios-18", {}).moves.islandMorph;
+        const o = V.contentPose(false, 50, c, rest);
+        verify(o.opacity > 0 && o.opacity < 1 && o.blur > 0 && o.scale > 1, JSON.stringify(o));
+        const e = V.contentPose(false, 100, c, rest);
+        compare([e.opacity, e.done], [0, true]);
+        const h = M.resolve("hyperos-3", {}).moves.islandSplit;
+        compare(V.contentPose(false, 160, h, rest).opacity, 1, "HyperOS pill empties after the card");
+        compare(V.contentPose(false, 370, h, rest).opacity, 0);
+    }
+    function test_contentReverseFromPose() {
+        const c = M.resolve("ios-18", {}).moves.islandMorph;
+        const mid = V.contentPose(false, 50, c, rest);
+        const back = V.contentPose(true, 0, c, mid);
+        compare([back.opacity, back.scale, back.blur], [mid.opacity, mid.scale, mid.blur], "starts where it was");
+        compare(V.contentPose(true, 230, c, mid).opacity, 1);
+    }
+    function test_contentOffIsPlain() {
+        compare(V.contentPose(true, 0, null, hidden), { opacity: 1, scale: 1, blur: 0, done: true });
+        compare(V.contentPose(false, 0, null, rest), { opacity: 0, scale: 1, blur: 0, done: true });
+        verify(V.contentDoneAt(M.resolve("hyperos-3", {}).moves.islandSplit) >= 370);
+    }
+    function test_splitCardEnds() {
+        const pill = { x: 176, y: 3, w: 128, h: 26 }, full = { x: 40, w: 400, h: 152 };
+        compare(V.splitCard(pill, full, 0, 6), { x: 176, y: 3, w: 128, h: 26 });
+        compare(V.splitCard(pill, full, 1, 6), { x: 40, y: 35, w: 400, h: 152 });
+        const m = V.splitCard(pill, full, 0.5, 6);
+        verify(m.w > 128 && m.w < 400 && m.y > 3 && m.y < 35);
+    }
     function test_pickSourceFallback() {
         const r = { x: 1, y: 2, w: 30, h: 24 }, z = { x: 5, y: 5, w: 0, h: 24 };
         compare(V.pickSource(r, null, null), r);

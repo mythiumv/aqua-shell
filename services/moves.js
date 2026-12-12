@@ -102,3 +102,41 @@ function cascadeDoneAt(rows, c) {
 function sourceFor(screen, clicked, clickedScreen, buttons) {
     return pickSource(clickedScreen === screen ? clicked : null, null, buttons ? buttons[screen] ?? null : null);
 }
+
+// ── island ──
+function _smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+
+// an island content layer's pose t ms after it was last shown/hidden, starting from `from` (its
+// pose then). Shown: waits inStartMs, then sharpens in over inMs from inScale and blurPx. Hidden:
+// waits pillOutDelayMs (the HyperOS pill empties after its card), then blurs away over outMs /
+// pillOutMs towards outScale. A layer caught mid-move skips the wait and turns around from where
+// it is. No move (c null): plain shown / hidden.
+function contentPose(shown, t, c, from) {
+    if (!c) return { opacity: shown ? 1 : 0, scale: 1, blur: 0, done: true };
+    const blur = c.blurPx || 0;
+    if (shown) {
+        const fresh = from.opacity <= 0.001;
+        const start = fresh ? { opacity: 0, scale: c.inScale ?? 1, blur: blur } : from;
+        const k = _smooth((t - (fresh ? c.inStartMs || 0 : 0)) / Math.max(1, c.inMs));
+        return { opacity: start.opacity + (1 - start.opacity) * k, scale: start.scale + (1 - start.scale) * k,
+                 blur: start.blur * (1 - k), done: k >= 1 };
+    }
+    const settled = from.opacity >= 0.999;
+    const ms = c.outMs ?? c.pillOutMs ?? 1;
+    const k = _smooth((t - (settled ? c.pillOutDelayMs || 0 : 0)) / Math.max(1, ms));
+    const end = { scale: c.outScale ?? 1, blur: blur };
+    return { opacity: from.opacity * (1 - k), scale: from.scale + (end.scale - from.scale) * k,
+             blur: from.blur + (end.blur - from.blur) * k, done: k >= 1 };
+}
+
+// ms after a mode change when every content layer is at rest
+function contentDoneAt(c) {
+    if (!c) return 0;
+    return Math.max((c.inStartMs || 0) + (c.inMs || 0), (c.pillOutDelayMs || 0) + (c.outMs ?? c.pillOutMs ?? 0)) + 1;
+}
+
+// islandSplit card at progress p: from the pill's rect to `full` (x, w, h) sitting `gap` under the pill
+function splitCard(pill, full, p, gap) {
+    const m = morphRect(pill, { x: full.x, y: pill.y + pill.h + gap, w: full.w, h: full.h }, p);
+    return { x: m.x, y: m.y, w: m.w, h: m.h };
+}
