@@ -175,3 +175,50 @@ function resolve(id, mods) {
     }
     return out;
 }
+
+// ── Hyprland ──
+
+function _num(v, lo, hi) {
+    const n = Number(v);
+    return Math.round(Math.max(lo, Math.min(hi, isFinite(n) ? n : lo)) * 100) / 100;
+}
+
+// leaf → [role, style]; popin styles use the preset's popFrom
+var HYPR_LEAVES = [
+    ["windows", "move", ""], ["windowsMove", "move", ""],
+    ["windowsIn", "open", "popin"], ["layersIn", "open", "popin"],
+    ["windowsOut", "close", "popin"], ["layersOut", "close", "popin"],
+    ["fadeIn", "fade", ""], ["fadeLayersIn", "fade", ""],
+    ["fadeOut", "fadeOut", ""], ["fadeLayersOut", "fadeOut", ""],
+    ["layers", "resize", ""],
+    ["workspaces", "page", "slide"], ["specialWorkspace", "page", "slidevert"]
+];
+
+// The preset's window / layer / workspace curves as Hyprland Lua; "" = keep hyprland.lua's own.
+// Hyprland (hyprutils) ignores `speed` for spring curves: they run on real elapsed time from
+// mass/stiffness/damping alone (AnimatedVariable::getCurveStep → advanceSpring). Bezier leaves
+// take speed in 100 ms units.
+function hyprLua(id) {
+    const pid = presetId(id);
+    if (pid !== id || !PRESETS[pid].hypr) return "";
+    const m = resolve(pid, { speed: 1 });
+    const popin = Math.round(_num(m.open.popFrom * 100, 10, 100));
+    let lua = "function()\n";
+    for (const role of ROLES) {
+        const r = m[role], name = "aquaM_" + role;
+        if (r.spring) {
+            lua += `    hl.curve("${name}", { type = "spring", mass = 1, stiffness = ${_num(r.stiffness, 1, 2000)}, damping = ${_num(r.damping, 0.1, 200)} })\n`;
+        } else {
+            const c = r.curve;
+            lua += `    hl.curve("${name}", { type = "bezier", points = { {${_num(c[0], 0, 1)}, ${_num(c[1], -1, 2)}}, {${_num(c[2], 0, 1)}, ${_num(c[3], -1, 2)}} } })\n`;
+        }
+    }
+    for (const [leaf, role, style] of HYPR_LEAVES) {
+        const r = m[role];
+        const curve = r.spring ? `spring = "aquaM_${role}"` : `bezier = "aquaM_${role}"`;
+        const speed = r.spring ? 5 : _num(r.ms / 100, 0.5, 20);
+        const st = style === "popin" ? `, style = "popin ${popin}%"` : style ? `, style = "${style}"` : "";
+        lua += `    hl.animation({ leaf = "${leaf}", enabled = true, speed = ${speed}, ${curve}${st} })\n`;
+    }
+    return lua + "end";
+}

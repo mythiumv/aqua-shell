@@ -123,6 +123,43 @@ TestCase {
         const w = M.resolve("test", { speed: 1, smooth: false, wild: true });
         compare(w.open.curve, M.springToBezier(0.9, Math.max(0.1, 0.35 * 0.3)).curve);
     }
+    // ── Task 3: Hyprland ──
+    readonly property var leaves: ["windows", "windowsMove", "windowsIn", "layersIn", "windowsOut", "layersOut",
+        "fadeIn", "fadeLayersIn", "fadeOut", "fadeLayersOut", "layers", "workspaces", "specialWorkspace"]
+    function test_hyprLuaH4Empty() { compare(M.hyprLua("hyperos-4"), "") }
+    function test_hyprLuaRejectsUnknown() { compare(M.hyprLua('x" os.execute("rm")'), "") }
+    function test_hyprLuaTest() {
+        const s = M.hyprLua("test");
+        verify(s.startsWith("function()") && s.endsWith("end"));
+        const k = Math.round(M.springToKD(0.9, 0.35).stiffness * 100) / 100;
+        verify(s.indexOf('type = "spring", mass = 1, stiffness = ' + k + ",") > 0, s);
+        for (const l of leaves) verify(s.indexOf('leaf = "' + l + '"') > 0, l);
+        verify(s.indexOf("popin 60%") > 0);
+        verify(s.indexOf('style = "slidevert"') > 0);
+        verify(s.indexOf("os.") < 0 && s.indexOf("io.") < 0);
+    }
+    function test_hyprLuaClamp() {
+        M.PRESETS.__clamp = { os: "x", osLabel: "X", version: "1", hidden: true, popFrom: 5, hypr: {}, sources: [],
+            roles: { open: { spring: { response: 0.0001, ratio: 99 } }, close: { bezier: [9, 9, -9, -9], ms: 99999 },
+                     fade: { bezier: [0, 0, 1, 1], ms: 1 }, fadeOut: { bezier: [0, 0, 1, 1], ms: 100 },
+                     move: { spring: { response: 0.0001, ratio: 99 } }, resize: { spring: { response: 0.5, ratio: 0.8 } },
+                     press: { spring: { response: 0.5, ratio: 0.8 } }, tint: { bezier: [0, 0, 1, 1], ms: 100 },
+                     page: { spring: { response: 0.5, ratio: 0.8 } } } };
+        const s = M.hyprLua("__clamp");
+        delete M.PRESETS.__clamp;
+        verify(s.indexOf("stiffness = 2000,") > 0, "stiffness clamped");
+        verify(s.indexOf("damping = 200 ") > 0, "damping clamped");
+        verify(s.indexOf("{1, 2}, {0, -1}") > 0, "bezier points clamped");
+        verify(s.indexOf("speed = 20,") > 0 && s.indexOf("speed = 0.5,") > 0, "bezier speed clamped");
+        verify(s.indexOf("popin 100%") > 0, "popin clamped");
+    }
+    function test_qtRolesNeedNoHypr() {
+        for (const id in M.PRESETS) {
+            if (!M.PRESETS[id].hypr) continue;
+            for (const r of M.ROLES) verify(M.PRESETS[id].roles[r].qt === undefined, id + "." + r);
+        }
+    }
+
     function test_baseIsH4() {
         compare(M.resolve("test", { speed: 1 }).press.base, 300);
         compare(M.resolve("test", { speed: 1 }).page.base, 1000);

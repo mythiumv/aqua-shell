@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import qs.config
 import "hyprsync.js" as H
+import "motion.js" as M
 
 // Pushes shell settings into Hyprland live, and re-applies them after a config reload:
 //  - blur (Appearance + Fun → blur style)
@@ -40,8 +41,10 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: { const t = text.split("\n").filter(x => x); if (t.length) root.cursorThemes = Array.from(new Set(t)).sort(); } }
     }
 
-    // window animation override: Over-exaggerated wins over Extra smooth; none = hyprland.lua's own
-    readonly property string animMode: wild ? "wild" : o.motionSmooth ? "smooth" : ""
+    // window animation override: Over-exaggerated > Extra smooth > animation style preset;
+    // none = hyprland.lua's own (HyperOS 4)
+    readonly property string presetId: M.presetId(o.motionStyle)
+    readonly property string animMode: wild ? "wild" : o.motionSmooth ? "smooth" : M.hyprLua(presetId) ? "preset:" + presetId : ""
 
     function apply() {
         if (!Config.loaded) return;
@@ -50,6 +53,7 @@ Singleton {
         Quickshell.execDetached(cursorArgs);
         if (animMode === "wild") Quickshell.execDetached(["hyprctl", "dispatch", wildLua]);
         else if (animMode === "smooth") Quickshell.execDetached(["hyprctl", "dispatch", H.smoothLua()]);
+        else if (animMode.startsWith("preset:")) Quickshell.execDetached(["hyprctl", "dispatch", M.hyprLua(animMode.slice(7))]);
     }
     property string _lastMode: ""
     onAnimModeChanged: {

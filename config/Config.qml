@@ -32,6 +32,7 @@ Singleton {
             property string font: "Adwaita Sans"
             property string motion: "balanced"      // relaxed | balanced | fast
             property bool motionSmooth: false       // Extra smooth: slower, softer, windows included
+            property string motionStyle: "hyperos-4" // Animation style: a services/motion.js PRESETS id
 
             // Mouse & cursor (defaults = hyprland.lua / libinput as of Phase 6b)
             property real mouseSpeed: -0.75
