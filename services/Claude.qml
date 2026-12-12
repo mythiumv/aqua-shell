@@ -114,6 +114,8 @@ Singleton {
         state = Object.assign(C.initial(), { sessionId: id });
         cwd = dir || Quickshell.env("HOME");
         _startMode = "default";
+        history.running = false;   // an earlier resume's load: Quickshell starts the new one once it's gone
+        history.sid = id;
         history.command = ["python3", Quickshell.shellPath("services/claude-sessions.py"), "show", id];
         history.running = true;
     }
@@ -154,10 +156,12 @@ Singleton {
                                 pending: state.pending.map(p => p.toolName), messages: state.messages.length, error: state.error, unseen: unseen });
     }
 
+    // one waiting notify-send each, so an older notification stays clickable; capped so unread ones don't pile up
+    property var _notifiers: []
     function _notify(body) {
-        notifier.running = false;
-        notifier.command = ["notify-send", "-a", "Claude", "-A", "default=Open", "--wait", "Claude", body];
-        notifier.running = true;
+        const n = notifierComp.createObject(root, { command: ["notify-send", "-a", "Claude", "-A", "default=Open", "--wait", "Claude", body] });
+        _notifiers = _notifiers.concat([n]);
+        while (_notifiers.length > 5) { _notifiers[0].running = false; _notifiers = _notifiers.slice(1); }
     }
 
     function _feed(line) {
@@ -201,7 +205,9 @@ Singleton {
             if (root._launching) return;   // a new chat's process starts right after this one
             if (root._quiet) { root._quiet = false; root._draining = false; return; }   // newChat/resume already reset state
             root._queue = [];
-            if (root.state.busy || root.state.pending.length) root._fail("Claude stopped unexpectedly (exit " + code + ")");
+            if (root.state.busy || root.state.pending.length)
+                root._fail("Claude stopped unexpectedly (exit " + code + ")"
+                    + (root.state.sessionId ? "" : ". It hadn't saved this chat yet, so your next message starts a new one."));
         }
         // a start that fails (missing folder, missing binary) never emits exited
         onRunningChanged: Qt.callLater(() => {
@@ -229,15 +235,23 @@ Singleton {
 
     Process {
         id: history
+        property string sid: ""
         stdout: StdioCollector {
             onStreamFinished: {
-                try { root.state = Object.assign({}, root.state, { messages: JSON.parse(text) }); } catch (e) {}
+                if (history.sid !== root.state.sessionId) return;   // left that chat while it loaded
+                // a message sent before the history arrived stays, after it
+                try { root.state = Object.assign({}, root.state, { messages: JSON.parse(text).concat(root.state.messages) }); } catch (e) {}
             }
         }
     }
 
-    Process {
-        id: notifier
-        stdout: StdioCollector { onStreamFinished: if (text.trim() === "default") Ui.claudeOpen = true }
+    Component {
+        id: notifierComp
+        Process {
+            id: n
+            running: true
+            stdout: StdioCollector { onStreamFinished: if (text.trim() === "default") Ui.claudeOpen = true }
+            onExited: { root._notifiers = root._notifiers.filter(x => x !== n); n.destroy(); }
+        }
     }
 }

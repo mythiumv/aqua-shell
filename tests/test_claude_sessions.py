@@ -84,5 +84,33 @@ class Sessions(unittest.TestCase):
         self.assertEqual(self.run_cli("show", "../../etc/passwd"), [])
 
 
+    # review leftovers (M-6, M-7)
+    def test_rejects_trailing_newline_id(self):
+        self.assertEqual(self.run_cli("show", A + "\n"), [])
+
+    def test_show_skips_non_dict_content(self):
+        with open(self.b, "a") as f:
+            f.write(rec(type="assistant", cwd="/h", isSidechain=False, message={"id": "m9", "role": "assistant", "content": ["oops", {"type": "text", "text": "fine"}]}) + "\n")
+        texts = [b["text"] for m in self.run_cli("show", B) for b in m["blocks"]]
+        self.assertIn("fine", texts)
+
+    def test_show_skips_command_and_compact_records(self):
+        with open(self.b, "a") as f:
+            f.write(rec(type="user", cwd="/h", isSidechain=False, message={"role": "user", "content": "<command-name>/clear</command-name>"}) + "\n")
+            f.write(rec(type="user", cwd="/h", isSidechain=False, message={"role": "user", "content": "<local-command-stdout>done</local-command-stdout>"}) + "\n")
+            f.write(rec(type="user", cwd="/h", isSidechain=False, isCompactSummary=True, message={"role": "user", "content": "This session is being continued"}) + "\n")
+        texts = [b["text"] for m in self.run_cli("show", B) for b in m["blocks"]]
+        self.assertEqual(texts, ["x" * 100])
+
+    def test_show_picks_newest_copy_across_projects(self):
+        other = os.path.join(self.tmp.name, "-other")
+        os.makedirs(other)
+        dup = os.path.join(other, A + ".jsonl")
+        with open(dup, "w") as f:
+            f.write(rec(type="user", cwd="/o", isSidechain=False, message={"role": "user", "content": "newer copy"}) + "\n")
+        os.utime(dup, (time.time() + 50, time.time() + 50))
+        self.assertEqual(self.run_cli("show", A)[0]["blocks"][0]["text"], "newer copy")
+
+
 if __name__ == "__main__":
     unittest.main()

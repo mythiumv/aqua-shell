@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 CAP = 200
 
 
@@ -56,16 +56,17 @@ def summarize(path):
 
 def list_sessions(root):
     files = glob.glob(os.path.join(root, "*", "*.jsonl"))
-    files = [f for f in files if UUID.match(os.path.basename(f)[:-len(".jsonl")])]
+    files = [f for f in files if UUID.fullmatch(os.path.basename(f)[:-len(".jsonl")])]
     return sorted((summarize(f) for f in files), key=lambda s: s["updated"], reverse=True)
 
 
 def show(root, sid):
-    if not UUID.match(sid):
+    if not UUID.fullmatch(sid):
         return []
     paths = glob.glob(os.path.join(root, "*", sid + ".jsonl"))
     if not paths:
         return []
+    paths.sort(key=os.path.getmtime, reverse=True)   # same id in two project dirs: the live one
     msgs, by_id, tools = [], {}, {}
     with open(paths[0], encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -75,7 +76,7 @@ def show(root, sid):
                 d = json.loads(line)
             except ValueError:
                 continue
-            if d.get("isMeta") or d.get("isSidechain") or d.get("type") not in ("user", "assistant"):
+            if d.get("isMeta") or d.get("isSidechain") or d.get("isCompactSummary") or d.get("type") not in ("user", "assistant"):
                 continue
             m = d.get("message") or {}
             content = m.get("content")
@@ -88,6 +89,9 @@ def show(root, sid):
                             t["result"] = r if isinstance(r, str) else user_text(r)
                             t["isError"] = bool(c.get("is_error"))
                 text = user_text(content)
+                # slash-command echoes and their output aren't conversation
+                if text.lstrip().startswith(("<command-", "<local-command-")):
+                    continue
                 if text.strip():
                     msgs.append({"id": d.get("uuid", "u%d" % len(msgs)), "role": "user", "blocks": [block("text", text=text)]})
                 continue
@@ -95,7 +99,9 @@ def show(root, sid):
             if mid not in by_id:
                 by_id[mid] = {"id": mid, "role": "assistant", "blocks": []}
                 msgs.append(by_id[mid])
-            for c in content or []:
+            for c in content if isinstance(content, list) else []:
+                if not isinstance(c, dict):
+                    continue
                 if c.get("type") == "text":
                     by_id[mid]["blocks"].append(block("text", text=c.get("text", "")))
                 elif c.get("type") == "thinking":
