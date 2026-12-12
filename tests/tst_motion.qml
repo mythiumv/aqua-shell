@@ -26,6 +26,15 @@ TestCase {
         tryCompare(player, "v", 1, 1000);
     }
 
+    // the slow, very bouncy wiring-check preset from Phase 1, as a fixture
+    function initTestCase() {
+        const roles = {};
+        for (const n of M.ROLES) roles[n] = { spring: { response: 0.9, ratio: 0.35 } };
+        M.PRESETS.test = { os: "test", osLabel: "Test", version: "test", hidden: true, popFrom: 0.6,
+                           roles: roles, hypr: {}, sources: ["fixture"] };
+    }
+    function cleanupTestCase() { delete M.PRESETS.test; }
+
     // ── Task 1: spring math ──
     function test_stepEnds() {
         compare(M.springStep(0, 0.5, 0.8).x, 0);

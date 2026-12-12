@@ -97,18 +97,6 @@ var PRESETS = {
         },
         hypr: null,   // hyprland.lua's own curves
         sources: ["Aqua's hand-tuned HyperOS motion (Phase 1 baseline); real HyperOS values arrive in Phase 2"]
-    },
-    // temporary wiring check: slow and very bouncy everywhere (removed at the end of Phase 1)
-    "test": {
-        os: "test", osLabel: "Test", version: "test", hidden: true,
-        popFrom: 0.6,
-        roles: (function () {
-            const r = {};
-            for (const n of ROLES) r[n] = { spring: { response: 0.9, ratio: 0.35 } };
-            return r;
-        })(),
-        hypr: {},
-        sources: ["wiring check"]
     }
 };
 
