@@ -1,0 +1,70 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Quickshell.Services.Pipewire
+import qs.config
+import qs.services
+import qs.widgets
+
+// One app in the Volume Mixer: icon (click mutes), name, percent, slider and a live level meter
+ColumnLayout {
+    id: row
+    required property var modelData   // an Audio.apps entry: { key, name, icon, nodes }
+    readonly property real vol: Audio.appVolume(modelData)
+    readonly property bool muted: Audio.appMuted(modelData)
+    spacing: 6
+
+    // loudest of the app's streams, 0–1
+    readonly property real level: muted ? 0 : peaks.reduce((m, p) => Math.max(m, p), 0)
+    property var peaks: []
+    property bool metering: false   // only while the panel is shown: each monitor is a live PipeWire capture
+    Instantiator {
+        model: row.modelData.nodes
+        PwNodePeakMonitor {
+            required property var modelData
+            required property int index
+            node: modelData
+            enabled: row.metering
+            onPeakChanged: { const a = row.peaks.slice(); a[index] = peak; row.peaks = a; }
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 8
+        Item {
+            implicitWidth: 22; implicitHeight: 22
+            AppIcon { anchors.fill: parent; size: 22; source: row.modelData.icon; opacity: row.muted ? 0.4 : 1 }
+            Icon { visible: row.muted; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: -3
+                   icon: "volume_off"; size: 12; fill: 1; color: Theme.red }
+            MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: Audio.toggleAppMute(row.modelData) }
+        }
+        Label { text: row.modelData.name; font.pixelSize: 13; elide: Text.ElideRight; Layout.fillWidth: true }
+        Label {
+            text: row.muted ? "Muted" : Math.round(row.vol * 100) + "%"
+            font.pixelSize: 12; color: Theme.textDim; font.features: ({ "tnum": 1 })
+        }
+    }
+    Slider {
+        Layout.fillWidth: true
+        implicitHeight: 22
+        icon: row.muted || row.vol <= 0.001 ? "volume_off" : row.vol < 0.34 ? "volume_mute" : row.vol < 0.67 ? "volume_down" : "volume_up"
+        value: row.muted ? 0 : row.vol
+        onMoved: v => Audio.setAppVolume(row.modelData, v)
+    }
+    // level meter (Windows mixer style)
+    Rectangle {
+        Layout.fillWidth: true
+        Layout.leftMargin: 11; Layout.rightMargin: 11
+        implicitHeight: 3
+        radius: 1.5
+        color: Qt.rgba(1, 1, 1, 0.08)
+        Rectangle {
+            height: parent.height
+            radius: parent.radius
+            width: parent.width * Math.min(1, row.level)
+            color: Theme.accent
+            Behavior on width { NumberAnimation { duration: 80 } }
+        }
+    }
+}

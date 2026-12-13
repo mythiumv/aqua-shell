@@ -36,6 +36,25 @@ ColumnLayout {
         }
     }
     SGroup {
+        title: "Applications"
+        SRow {
+            visible: Audio.apps.length === 0
+            title: "No apps are playing audio"
+        }
+        Repeater {
+            model: Audio.apps
+            SRow {
+                id: a
+                required property var modelData
+                readonly property real vol: Audio.appVolume(modelData)
+                readonly property bool muted: Audio.appMuted(modelData)
+                title: modelData.name
+                SSlider { trackWidth: 200; from: 0; to: 1; value: a.muted ? 0 : a.vol; valueScale: 100; suffix: "%"; onMoved: v => Audio.setAppVolume(a.modelData, v) }
+                SToggle { checked: !a.muted; onToggled: Audio.toggleAppMute(a.modelData) }
+            }
+        }
+    }
+    SGroup {
         title: "Input"
         SRow {
             title: "Microphone"

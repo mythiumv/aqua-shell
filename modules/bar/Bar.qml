@@ -121,7 +121,7 @@ PanelWindow {
             BarButton {
                 visible: root.o.barSound
                 Icon { icon: Audio.icon; size: 18; fill: 1 }
-                onClicked: m => m.button === Qt.MiddleButton ? Audio.toggleMute() : Ui.toggleCC(screenRect(), root.screen?.name ?? "")
+                onClicked: m => m.button === Qt.MiddleButton ? Audio.toggleMute() : m.button === Qt.RightButton ? Ui.toggleMixer() : Ui.toggleCC(screenRect(), root.screen?.name ?? "")
                 onScrolled: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))
             }
             // recording: red dot, click stops and saves

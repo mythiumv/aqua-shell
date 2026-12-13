@@ -336,6 +336,28 @@ AnimatedPanel {
                         color: Theme.textDim
                         font.features: ({ "tnum": 1 })
                     }
+                    // chevron: per-app Volume Mixer (shows how many apps are playing)
+                    Rectangle {
+                        implicitWidth: mixRow.implicitWidth + 8
+                        implicitHeight: 20
+                        radius: 10
+                        color: mixMa.containsMouse ? Theme.hover : "transparent"
+                        RowLayout {
+                            id: mixRow
+                            anchors.centerIn: parent
+                            spacing: 1
+                            Label { visible: Audio.apps.length > 0; text: Audio.apps.length; font.pixelSize: 11; color: Theme.textDim }
+                            Icon { icon: "chevron_right"; size: 16; color: Theme.textDim }
+                        }
+                        MouseArea {
+                            id: mixMa
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            hoverEnabled: true
+                            enabled: !win.editing
+                            onClicked: Ui.toggleMixer()
+                        }
+                    }
                 }
                 Slider {
                     Layout.fillWidth: true

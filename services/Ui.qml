@@ -17,6 +17,7 @@ Singleton {
     property bool stackOpen: false
     property real stackX: 0
     property bool aboutOpen: false
+    property bool mixerOpen: false
     property bool keepAwake: false
     property bool islandExpanded: false
     property bool locked: false
@@ -39,9 +40,11 @@ Singleton {
     onWindowMenuOpenChanged: if (windowMenuOpen) _here()
     onStackOpenChanged: if (stackOpen) _here()
     onAboutOpenChanged: if (aboutOpen) _here()
+    onMixerOpenChanged: if (mixerOpen) _here()
     onConfirmChanged: if (confirm) _here()
 
-    function closeAll() { ccOpen = false; ncOpen = false; launcherOpen = false; menuOpen = false; missionOpen = false; windowMenuOpen = false; stackOpen = false }
+    function closeAll() { ccOpen = false; ncOpen = false; launcherOpen = false; menuOpen = false; missionOpen = false; windowMenuOpen = false; stackOpen = false; mixerOpen = false }
+    function toggleMixer() { const o = !mixerOpen; closeAll(); mixerOpen = o }
     function toggleStack(x) { const o = !stackOpen; closeAll(); stackX = x; stackOpen = o }
     function toggleWindowMenu(x) { const o = !windowMenuOpen; closeAll(); windowMenuX = x; windowMenuOpen = o }
     function toggleMission() { const o = !missionOpen; closeAll(); missionMonitor = Hyprland.focusedMonitor?.name ?? ""; missionOpen = o }

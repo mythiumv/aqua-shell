@@ -38,6 +38,7 @@ ShellRoot {
             DockStack { screen: scope.modelData; grabWith: [dock] }
             ControlCenter { id: cc; screen: scope.modelData; grabWith: cc.moveOn("reveal") ? [bar, island, backdrop] : [bar, island] }
             Backdrop { id: backdrop; screen: scope.modelData; cc: cc }
+            Mixer { screen: scope.modelData; grabWith: [bar, island] }
             NotificationCenter { screen: scope.modelData; grabWith: [bar, island] }
             ShellMenu { screen: scope.modelData; grabWith: [bar] }
             WindowMenu { screen: scope.modelData; grabWith: [bar] }
@@ -78,6 +79,15 @@ ShellRoot {
         function claudeDebug(): string { return Claude.debug() }
         function search(query: string): void { Ui.closeAll(); Ui.launcherQuery = query; Ui.launcherOpen = true }
         function menu(): void { Ui.toggleMenu() }
+        function mixer(): void { Ui.toggleMixer() }
+        function mixerDebug(): string { return Audio.debugMixer() }
+        // set an app's volume by (part of) its name, e.g. appVolume firefox 40
+        function appVolume(app: string, percent: int): string {
+            const a = Audio.apps.find(x => x.name.toLowerCase().includes(app.toLowerCase()) || x.key.toLowerCase().includes(app.toLowerCase()));
+            if (!a) return "no app matching " + app;
+            Audio.setAppVolume(a, percent / 100);
+            return a.name + " " + percent + "%";
+        }
         function island(): void { Ui.islandExpanded = !Ui.islandExpanded }
         function lyrics(): string { return Lyrics.debug() }
         function dnd(): void { Config.o.dnd = !Config.o.dnd }
