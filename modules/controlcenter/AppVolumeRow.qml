@@ -14,6 +14,14 @@ ColumnLayout {
     readonly property bool muted: Audio.appMuted(modelData)
     spacing: 6
 
+    // an app that starts playing grows in on the style's open spring (ColorOS: from 0.8)
+    property bool entered: false
+    Component.onCompleted: entered = true
+    opacity: entered ? 1 : 0
+    transform: Scale { origin.x: row.width / 2; origin.y: row.height / 2; xScale: row.entered ? 1 : Theme.popFrom; yScale: xScale
+                       Behavior on xScale { RoleAnim { role: "open" } } }
+    Behavior on opacity { RoleAnim { role: "fade" } }
+
     // loudest of the app's streams, 0–1
     readonly property real level: muted ? 0 : peaks.reduce((m, p) => Math.max(m, p), 0)
     property var peaks: []
@@ -34,10 +42,23 @@ ColumnLayout {
         spacing: 8
         Item {
             implicitWidth: 22; implicitHeight: 22
-            AppIcon { anchors.fill: parent; size: 22; source: row.modelData.icon; opacity: row.muted ? 0.4 : 1 }
-            Icon { visible: row.muted; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: -3
-                   icon: "volume_off"; size: 12; fill: 1; color: Theme.red }
-            MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: Audio.toggleAppMute(row.modelData) }
+            AppIcon {
+                anchors.fill: parent; size: 22; source: row.modelData.icon
+                opacity: row.muted ? 0.4 : 1
+                Behavior on opacity { RoleAnim { role: "fade" } }
+                // pressed: the style's press spring
+                scale: muteMa.pressed ? 0.85 : 1
+                Behavior on scale { Spring { role: "press"; ms: 300; speedScaled: false } }
+            }
+            Icon {
+                anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: -3
+                icon: "volume_off"; size: 12; fill: 1; color: Theme.red
+                opacity: row.muted ? 1 : 0
+                scale: row.muted ? 1 : 0.3
+                Behavior on opacity { RoleAnim { role: row.muted ? "fade" : "fadeOut" } }
+                Behavior on scale { RoleAnim { role: "resize" } }
+            }
+            MouseArea { id: muteMa; anchors.fill: parent; anchors.margins: -4; onClicked: Audio.toggleAppMute(row.modelData) }
         }
         Label { text: row.modelData.name; font.pixelSize: 13; elide: Text.ElideRight; Layout.fillWidth: true }
         Label {
@@ -64,7 +85,8 @@ ColumnLayout {
             radius: parent.radius
             width: parent.width * Math.min(1, row.level)
             color: Theme.accent
-            Behavior on width { NumberAnimation { duration: 80 } }
+            // smoothed between peak updates
+            Behavior on width { NumberAnimation { duration: 60; easing.type: Easing.OutQuad } }
         }
     }
 }

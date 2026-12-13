@@ -25,24 +25,9 @@ AnimatedPanel {
     // with a backdrop (reveal) the CC goes on the layer above it
     WlrLayershell.layer: moveOn("reveal") ? WlrLayer.Overlay : WlrLayer.Top
 
-    // ── cascade: rows enter top first once the panel passes showAt; all leave together ──
-    readonly property var cas: moveOn("cascade")
+    // ── cascade (AnimatedPanel): rows enter top first once the panel passes showAt; all leave together ──
     readonly property var rows: V.rowsOf(slots)
-    readonly property int rowCount: slots.reduce((m, s) => Math.max(m, (rows[s.id] ?? 0) + 1), 0)
-    property bool casOpening: false
-    property real casT0: 0
-    property real casNow: 1e9          // long after the last phase: rows rest at their closed pose
-    property int casPhase: 0           // bumped before a switch so rows keep their current pose
-    function casSwitch(opening) {
-        casPhase++;
-        casOpening = opening; casT0 = Date.now(); casNow = casT0;
-        casStop.interval = V.cascadeDoneAt(Math.max(1, rowCount + 1), cas) + 50;
-        casClock.running = true; casStop.restart();
-    }
-    onProgressChanged: if (cas && open && !casOpening && progress >= cas.showAt) casSwitch(true)
-    onOpenChanged: if (cas && !open && casOpening) casSwitch(false)
-    FrameAnimation { id: casClock; onTriggered: win.casNow = Date.now() }
-    Timer { id: casStop; onTriggered: casClock.running = false }   // runs until the last row rests
+    rowCount: slots.reduce((m, s) => Math.max(m, (rows[s.id] ?? 0) + 1), 0)
     // ── elastic reflow: edit-mode tiles move one after another on the style's spring ──
     readonly property var reflow: moveOn("elasticReflow")
     readonly property var reflowCurve: reflow ? M.springToBezier(reflow.spring.response, reflow.spring.ratio) : null

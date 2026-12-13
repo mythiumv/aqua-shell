@@ -37,8 +37,8 @@ ShellRoot {
             Dock { id: dock; screen: scope.modelData }
             DockStack { screen: scope.modelData; grabWith: [dock] }
             ControlCenter { id: cc; screen: scope.modelData; grabWith: cc.moveOn("reveal") ? [bar, island, backdrop] : [bar, island] }
-            Backdrop { id: backdrop; screen: scope.modelData; cc: cc }
-            Mixer { screen: scope.modelData; grabWith: [bar, island] }
+            Backdrop { id: backdrop; screen: scope.modelData; panels: [cc, mixer] }
+            Mixer { id: mixer; screen: scope.modelData; grabWith: mixer.moveOn("reveal") ? [bar, island, backdrop] : [bar, island] }
             NotificationCenter { screen: scope.modelData; grabWith: [bar, island] }
             ShellMenu { screen: scope.modelData; grabWith: [bar] }
             WindowMenu { screen: scope.modelData; grabWith: [bar] }

@@ -5,13 +5,17 @@ import Quickshell.Wayland
 import qs.services
 import "../../services/moves.js" as V
 
-// Signature move "reveal": the screen behind the Control Center dims and blurs (and on iOS shrinks)
-// as it opens. Hyprland blurs a layer all-or-nothing, so the blur is a captured frame blurred in the
-// shell, faded with the CC's progress. Clicking it closes the CC.
+// Signature move "reveal": the screen behind the Control Center (or the Volume Mixer) dims and blurs
+// (and on iOS shrinks) as it opens. Hyprland blurs a layer all-or-nothing, so the blur is a captured
+// frame blurred in the shell, faded with the panel's progress. Going from the CC to the mixer keeps
+// the backdrop up (the most-open panel drives it), so the frame isn't recaptured mid-switch.
+// Clicking it closes them.
 PanelWindow {
     id: bd
-    property var cc
-    readonly property var st: V.backdropState(cc ? cc.moveOn("reveal") : null, cc ? cc.progress : 0, true, cc ? cc.visible : false, cc ? cc.open : false)
+    property var panels: []
+    readonly property var lead: panels.reduce((b, q) => !b || q.progress > b.progress ? q : b, null)
+    readonly property var st: V.backdropState(lead ? lead.moveOn("reveal") : null, lead ? lead.progress : 0, true,
+                                              panels.some(q => q.visible), panels.some(q => q.open))
 
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -51,5 +55,5 @@ PanelWindow {
     // click-through while the CC closes, so a click right after closing reaches what's under it
     mask: st.catches ? null : passThrough
     Region { id: passThrough }
-    MouseArea { anchors.fill: parent; enabled: bd.st.catches; onClicked: Ui.ccOpen = false }
+    MouseArea { anchors.fill: parent; enabled: bd.st.catches; onClicked: { Ui.ccOpen = false; Ui.mixerOpen = false } }
 }

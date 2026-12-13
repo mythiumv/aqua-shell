@@ -29,6 +29,24 @@ PanelWindow {
     readonly property var sourceInBody: source ? { x: source.x - body.x, y: source.y - body.y, w: source.w, h: source.h } : null
     default property alias content: body.data
 
+    // ── signature move "cascade": rows (CascadePose) enter top first once the panel passes
+    // showAt, all leave together. Panels that use it set rowCount (the last row's index + 1).
+    readonly property var cas: moveOn("cascade")
+    property int rowCount: 0
+    property bool casOpening: false
+    property real casT0: 0
+    property real casNow: 1e9          // long after the last phase: rows rest at their closed pose
+    property int casPhase: 0           // bumped before a switch so rows keep their current pose
+    function casSwitch(opening) {
+        casPhase++;
+        casOpening = opening; casT0 = Date.now(); casNow = casT0;
+        casStop.interval = V.cascadeDoneAt(Math.max(1, rowCount + 1), cas) + 50;
+        casClock.running = true; casStop.restart();
+    }
+    onProgressChanged: if (cas && open && !casOpening && progress >= cas.showAt) casSwitch(true)
+    FrameAnimation { id: casClock; onTriggered: win.casNow = Date.now() }
+    Timer { id: casStop; onTriggered: casClock.running = false }   // runs until the last row rests
+
     // Size of the panel itself. The window adds room on the sides it grows toward,
     // so springy overshoot isn't clipped; that room ignores input (see mask).
     property real contentWidth: 0
@@ -52,7 +70,10 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    onOpenChanged: if (open) visible = true
+    onOpenChanged: {
+        if (open) visible = true;
+        else if (cas && casOpening) casSwitch(false);
+    }
 
     HyprlandFocusGrab {
         active: win.open && win.visible
