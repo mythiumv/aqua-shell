@@ -115,6 +115,7 @@ ShellRoot {
     GlobalShortcut { appid: "aqua"; name: "clipboard"; description: "Clipboard history"; onPressed: Ui.openClipboard() }
     GlobalShortcut { appid: "aqua"; name: "claude"; description: "Claude panel"; onPressed: Ui.toggleClaude() }
     GlobalShortcut { appid: "aqua"; name: "controlcenter"; description: "Toggle Control Center"; onPressed: Ui.toggleCC() }
+    GlobalShortcut { appid: "aqua"; name: "mixer"; description: "Toggle Volume Mixer"; onPressed: Ui.toggleMixer() }
     GlobalShortcut { appid: "aqua"; name: "notifications"; description: "Toggle Notification Center"; onPressed: Ui.toggleNC() }
     GlobalShortcut { appid: "aqua"; name: "island"; description: "Expand/collapse the Dynamic Island"; onPressed: Ui.islandExpanded = !Ui.islandExpanded }
     GlobalShortcut { appid: "aqua"; name: "lock"; description: "Lock screen"; onPressed: Ui.lock() }

@@ -64,7 +64,7 @@ everything is QML, with no background daemons besides Quickshell itself.
 - **Window menu**: click the app name in the menu bar to float, full-screen, pin, move or close the window.
 - **Dock**: pinned and running apps, magnification, autohide, iOS-style jiggle-to-remove. A **Downloads stack** at its right end.
 - **Control Center**: Wi‑Fi, Bluetooth, sound, Do Not Disturb, keep-awake and media.
-- **Volume Mixer** (Windows-style, per app): chevron on the Sound tile or right-click the bar volume icon.
+- **Volume Mixer** (Windows-style, per app): Super+Ctrl+V, the chevron on the Sound tile or right-click the bar volume icon.
   Output device picker, master volume, one slider + mute + live level meter per app (browser tabs
   share one slider). Also in Settings → Sound, and `qs -c aqua ipc call aqua appVolume <app> <percent>`.
 - **Notifications**: banners and a Notification Center, with per-app muting.
