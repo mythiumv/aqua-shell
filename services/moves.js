@@ -150,3 +150,72 @@ function layerMove(morph, split, mode, cardP) {
     if (morph) return morph;
     return split && (mode === "player" || cardP > 0.002) ? split : null;
 }
+
+// ── rubber band (docs/research/2026-12-13-moves-lists.md) ──
+// state { s, v, raw, held }: s = stretch px (+ = past the top), v px/s, raw = touchpad distance
+// past the edge, held = a touchpad gesture holds it. Wheel dy > 0 = towards the top (Qt's sign).
+
+// UIScrollView's stretch: (1 − 1/(x·c/d + 1))·d, signed
+function rubber(x, d, c) {
+    if (d <= 0 || x === 0) return 0;
+    const a = Math.abs(x);
+    return Math.sign(x) * (1 - 1 / (a * c / d + 1)) * d;
+}
+function rubberInv(y, d, c) {
+    if (d <= 0 || y === 0) return 0;
+    const a = Math.min(Math.abs(y), d - 1e-5);
+    return Math.sign(y) * d * a / ((d - a) * c);
+}
+
+// launch velocity whose critically damped path from rest peaks at peakPx (peak = v / (λ·e))
+function bandPeakV(peakPx, b) { return peakPx * Math.sqrt(b.spring.stiffness) * Math.E; }
+
+function _bandState(s, v, raw, held) { return { s: s, v: v, raw: raw, held: held }; }
+
+// advance the spring back to 0 by dt seconds (exact when critically damped)
+function bandStep(st, dt, b) {
+    if (st.held || (st.s === 0 && st.v === 0)) return st;
+    const k = b.spring.stiffness, c = b.spring.damping;
+    let s = st.s, v = st.v;
+    if (b.spring.ratio === 1) {
+        const l = Math.sqrt(k), c2 = v + l * s, e = Math.exp(-l * dt);
+        s = (st.s + c2 * dt) * e;
+        v = (c2 - l * (st.s + c2 * dt)) * e;
+    } else {
+        const n = Math.max(1, Math.ceil(dt * 480)), h = dt / n;
+        for (let i = 0; i < n; i++) { v += (-k * s - c * v) * h; s += v * h; }
+    }
+    if (Math.abs(s) < 0.1 && Math.abs(v) < 5) { s = 0; v = 0; }
+    return _bandState(s, v, 0, false);
+}
+
+// a wheel/touchpad event → { st, accepted }; declined events scroll the list as usual
+function bandWheel(st, ev, b) {
+    const pushTop = ev.atTop && ev.dy > 0, pushEnd = ev.atEnd && ev.dy < 0;
+    const no = { st: st, accepted: false };
+    if (ev.pixel) {
+        if (ev.dy === 0) return st.held ? { st: _bandState(st.s, 0, 0, false), accepted: true } : no;
+        if (st.s === 0 && !st.held && !pushTop && !pushEnd) return no;
+        const raw = st.held ? st.raw : rubberInv(st.s, ev.span, b.coeff);
+        const nr = raw + ev.dy;
+        if (raw !== 0 && Math.sign(nr) !== Math.sign(raw)) return { st: _bandState(0, 0, 0, false), accepted: true };
+        return { st: _bandState(rubber(nr, ev.span, b.coeff), 0, nr, true), accepted: true };
+    }
+    if (ev.dy === 0) return no;
+    const dir = ev.dy > 0 ? 1 : -1, notches = Math.abs(ev.dy) / 120;
+    if (st.s !== 0 && Math.sign(st.s) !== dir) {   // pulling back: the stretch gives way first
+        const s = Math.sign(st.s) * Math.max(0, Math.abs(st.s) - b.notchPeakPx * notches);
+        return { st: _bandState(s, 0, 0, false), accepted: true };
+    }
+    if (!pushTop && !pushEnd && st.s === 0) return no;
+    const cap = bandPeakV(b.maxPeak * ev.span, b);
+    const v = Math.max(-cap, Math.min(cap, st.v + dir * bandPeakV(b.notchPeakPx, b) * notches));
+    return { st: _bandState(st.s, v, 0, false), accepted: true };
+}
+
+// momentum hit an end at vy px/s (Flickable's sign: + = towards the end): the spring absorbs it
+function bandAbsorb(st, vy, span, b) {
+    if (st.held) return st;
+    const cap = bandPeakV(b.maxPeak * span, b);
+    return _bandState(st.s, Math.max(-cap, Math.min(cap, -vy)), 0, false);
+}

@@ -195,4 +195,87 @@ TestCase {
         compare(V.pickSource(undefined, undefined, z), null);
         compare(V.pickSource(null, null, null), null);
     }
+
+    // ── rubber band (docs/research/2026-12-13-moves-lists.md) ──
+    function band() { return M.resolve("ios-18", {}).moves.rubberBand }
+    function st0() { return { s: 0, v: 0, raw: 0, held: false } }
+    function test_rubberFormula() {
+        verify(Math.abs(V.rubber(201, 600, 0.55) - 93.35) < 0.01, V.rubber(201, 600, 0.55));
+        verify(V.rubber(1e9, 600, 0.55) < 600);
+        compare(V.rubber(0, 600, 0.55), 0);
+        verify(Math.abs(V.rubber(-201, 600, 0.55) + 93.35) < 0.01, "signed");
+        for (const x of [1, 50, 201, 3000, -80])
+            verify(Math.abs(V.rubberInv(V.rubber(x, 600, 0.55), 600, 0.55) - x) < 1e-3 * Math.max(1, Math.abs(x)), x);
+    }
+    function test_bandSpringReturns() {
+        const b = band();
+        let st = { s: 50, v: 0, raw: 0, held: false }, t = 0;
+        while (t < 1) { st = V.bandStep(st, 1 / 60, b); t += 1 / 60; verify(st.s >= 0, "crossed at " + t); }
+        verify(Math.abs(st.s) < 0.5, st.s);
+        compare(V.bandStep({ s: 0, v: 0, raw: 0, held: false }, 1 / 60, b).s, 0);
+        const h = { s: 30, v: 0, raw: 80, held: true };
+        compare(V.bandStep(h, 1 / 60, b), h, "held: the finger holds it");
+    }
+    function test_bandPeakFromNotch() {
+        const b = band();
+        const r = V.bandWheel(st0(), { dy: 120, pixel: false, atTop: true, atEnd: false, span: 600 }, b);
+        verify(r.accepted);
+        let st = r.st, peak = 0;
+        for (let i = 0; i < 120; i++) { st = V.bandStep(st, 1 / 120, b); peak = Math.max(peak, st.s); }
+        verify(Math.abs(peak - b.notchPeakPx) < 1, peak);
+    }
+    function test_touchpadStretch() {
+        const b = band();
+        const r = V.bandWheel(st0(), { dy: 100, pixel: true, atTop: true, atEnd: false, span: 600 }, b);
+        verify(r.accepted && r.st.held);
+        verify(Math.abs(r.st.s - V.rubber(100, 600, 0.55)) < 1e-9);
+        const r2 = V.bandWheel(r.st, { dy: 100, pixel: true, atTop: true, atEnd: false, span: 600 }, b);
+        verify(Math.abs(r2.st.s - V.rubber(200, 600, 0.55)) < 1e-9, "follows the finger");
+        const end = V.bandWheel(r2.st, { dy: 0, pixel: true, atTop: true, atEnd: false, span: 600 }, b);
+        verify(end.accepted && !end.st.held && end.st.s === r2.st.s, "release keeps the stretch for the spring");
+    }
+    function test_wheelDeclinedMidList() {
+        const b = band(), st = st0();
+        for (const pixel of [false, true]) {
+            const r = V.bandWheel(st, { dy: 120, pixel: pixel, atTop: false, atEnd: false, span: 600 }, b);
+            verify(!r.accepted); compare(r.st, st);
+            const away = V.bandWheel(st, { dy: -120, pixel: pixel, atTop: true, atEnd: false, span: 600 }, b);
+            verify(!away.accepted, "scrolling away from the top is the list's");
+        }
+    }
+    function test_reverseWhileStretched() {
+        const b = band();
+        const st = { s: 40, v: 300, raw: 0, held: false };
+        const r = V.bandWheel(st, { dy: -120, pixel: false, atTop: true, atEnd: false, span: 600 }, b);
+        verify(r.accepted && r.st.s < 40 && r.st.s >= 0 && r.st.v === 0, JSON.stringify(r.st));
+        const t = V.bandWheel({ s: 40, v: 0, raw: 0, held: false }, { dy: -30, pixel: true, atTop: true, atEnd: false, span: 600 }, b);
+        verify(t.accepted && t.st.s < 40 && t.st.s >= 0 && t.st.held, JSON.stringify(t.st));
+        const x = V.bandWheel({ s: 5, v: 0, raw: 0, held: false }, { dy: -500, pixel: true, atTop: true, atEnd: false, span: 600 }, b);
+        compare(x.st.s, 0, "never crosses to the other side");
+    }
+    function test_shortListBothEnds() {
+        const b = band();
+        const up = V.bandWheel(st0(), { dy: 120, pixel: false, atTop: true, atEnd: true, span: 600 }, b);
+        const dn = V.bandWheel(st0(), { dy: -120, pixel: false, atTop: true, atEnd: true, span: 600 }, b);
+        verify(up.accepted && up.st.v > 0 && dn.accepted && dn.st.v < 0);
+    }
+    function test_absorbCapped() {
+        const b = band();
+        let st = V.bandAbsorb(st0(), -1e6, 600, b), peak = 0;
+        verify(st.v > 0, "hitting the top moves the content down");
+        for (let i = 0; i < 120; i++) { st = V.bandStep(st, 1 / 120, b); peak = Math.max(peak, st.s); }
+        verify(peak <= b.maxPeak * 600 + 0.5, peak);
+        verify(V.bandAbsorb(st0(), 2000, 600, b).v < 0, "hitting the end moves it up");
+        const many = { s: 0, v: 0, raw: 0, held: false };
+        let w = many;
+        for (let i = 0; i < 50; i++) w = V.bandWheel(w, { dy: 120, pixel: false, atTop: true, atEnd: false, span: 600 }, b).st;
+        verify(w.v <= V.bandPeakV(b.maxPeak * 600, b) + 1e-6, "wheel spam is capped too");
+    }
+    function test_touchpadResumesMidSpring() {
+        const b = band();
+        const st = { s: V.rubber(150, 600, 0.55), v: -200, raw: 0, held: false };
+        const r = V.bandWheel(st, { dy: 10, pixel: true, atTop: true, atEnd: false, span: 600 }, b);
+        verify(r.accepted && r.st.held);
+        verify(Math.abs(r.st.raw - 160) < 1e-3, r.st.raw);
+    }
 }
