@@ -232,7 +232,8 @@ TestCase {
         const r2 = V.bandWheel(r.st, { dy: 100, pixel: true, atTop: true, atEnd: false, span: 600 }, b);
         verify(Math.abs(r2.st.s - V.rubber(200, 600, 0.55)) < 1e-9, "follows the finger");
         const end = V.bandWheel(r2.st, { dy: 0, pixel: true, atTop: true, atEnd: false, span: 600 }, b);
-        verify(end.accepted && !end.st.held && end.st.s === r2.st.s, "release keeps the stretch for the spring");
+        verify(!end.st.held && end.st.s === r2.st.s, "release keeps the stretch for the spring");
+        verify(!end.accepted, "the end of the gesture also reaches the list, so it stops scrolling");
     }
     function test_wheelDeclinedMidList() {
         const b = band(), st = st0();
@@ -293,5 +294,15 @@ TestCase {
         verify(peakOf(V.bandHit(st0(), 400, 1, 600, b)) <= b.maxPeak * 600 + 0.5, "capped");
         const held = { s: 20, v: 0, raw: 40, held: true };
         compare(V.bandHit(held, 3, 1, 600, b), held, "a held stretch ignores it");
+    }
+    function test_spinCountsNotches() {
+        const now = 10000;
+        const hiRes = [];
+        for (let i = 0; i < 8; i++) hiRes.push({ t: now - 10 * i, dy: 15 });
+        verify(Math.abs(V.spinNotches(hiRes, now, 1) - 1) < 1e-9, "8 hi-res events = one notch");
+        compare(V.spinNotches([{ t: now, dy: 120 }, { t: now - 100, dy: 240 }], now, 1), 3);
+        compare(V.spinNotches([{ t: now - 400, dy: 120 }], now, 1), 0, "older than 300 ms");
+        compare(V.spinNotches([{ t: now, dy: -120 }], now, 1), 0, "other direction");
+        compare(V.spinNotches([{ t: now, dy: 0 }], now, -1), 0, "a sideways tilt is not a spin");
     }
 }

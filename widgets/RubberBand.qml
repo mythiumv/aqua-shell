@@ -42,7 +42,7 @@ MouseArea {
     onWheel: w => {
         const ph = w.phase;
         if (ph === Qt.ScrollMomentum) {
-            w.accepted = rb.st.held;
+            w.accepted = false;   // the list sees it too
             if (rb.st.held) release.triggered();
             return;
         }
@@ -52,7 +52,8 @@ MouseArea {
         const r = V.bandWheel(rb.st, { dy: dy, pixel: pixel, atTop: rb.flick.atYBeginning,
                                        atEnd: rb.flick.atYEnd, span: rb.span }, rb.band);
         w.accepted = r.accepted;
-        if (!r.accepted) { if (!pixel) rb._note(dy); return; }
+        if (!r.accepted && !pixel) rb._note(dy);
+        if (r.st === rb.st) return;
         rb.st = r.st;
         if (r.st.held) release.restart();
         clock.running = true;
@@ -77,12 +78,12 @@ MouseArea {
     // momentum that runs into an end keeps going into the stretch (UIScrollView absorbs it).
     // Qt stops a scroll dead at the end, so the speed comes from elsewhere: a fling's start speed
     // minus what it lost on the way (touchpad), or how fast the wheel was spinning (wheel clicks).
-    property var _spin: []        // recent declined wheel clicks: { t, dir } (dir +1 = towards the top)
+    property var _spin: []        // recent declined wheel clicks: { t, dy } (dy > 0 = towards the top)
     property real _v0: 0
     property real _y0: 0
     function _note(dy) {
         const now = Date.now();
-        _spin = _spin.filter(c => now - c.t < 300).concat([{ t: now, dir: dy > 0 ? 1 : -1 }]);
+        _spin = _spin.filter(c => now - c.t < 300).concat([{ t: now, dy: dy }]);
     }
     Connections {
         target: rb.flick
@@ -94,12 +95,12 @@ MouseArea {
     function _hit(dir) {
         if (!flick.moving || st.held) return;
         let next = st;
+        // a real fling (touchpad end); if a Qt update ever flicks wheel scrolls too, this branch takes them
         if (flick.flicking && Math.sign(-_v0) === dir) {
             const vr = V.flingRemainder(_v0, flick.flickDeceleration, flick.contentY - _y0);
             if (vr !== 0) next = V.bandAbsorb(st, vr, span, band);
         } else {
-            const now = Date.now(), recent = _spin.filter(c => now - c.t < 300 && c.dir === dir);
-            if (recent.length) next = V.bandHit(st, recent.length, dir, span, band);
+            next = V.bandHit(st, V.spinNotches(_spin, Date.now(), dir), dir, span, band);
         }
         _spin = [];
         if (next !== st) { st = next; clock.running = true; }

@@ -194,7 +194,8 @@ function bandWheel(st, ev, b) {
     const pushTop = ev.atTop && ev.dy > 0, pushEnd = ev.atEnd && ev.dy < 0;
     const no = { st: st, accepted: false };
     if (ev.pixel) {
-        if (ev.dy === 0) return st.held ? { st: _bandState(st.s, 0, 0, false), accepted: true } : no;
+        // the gesture ended: let go, and let the list see the end too (it began the gesture)
+        if (ev.dy === 0) return { st: st.held ? _bandState(st.s, 0, 0, false) : st, accepted: false };
         if (st.s === 0 && !st.held && !pushTop && !pushEnd) return no;
         const raw = st.held ? st.raw : rubberInv(st.s, ev.span, b.coeff);
         const nr = raw + ev.dy;
@@ -233,4 +234,12 @@ function bandHit(st, n, dir, span, b) {
     if (st.held || n <= 0) return st;
     const cap = bandPeakV(b.maxPeak * span, b);
     return _bandState(st.s, dir * Math.min(cap, bandPeakV(b.notchPeakPx * Math.sqrt(n), b)), 0, false);
+}
+
+// notches the wheel spun towards dir (+1 = the top) in the last 300 ms; clicks = [{ t, dy }]
+// (a hi-res wheel sends 1/8 notches, a tilt sends dy 0)
+function spinNotches(clicks, now, dir) {
+    let n = 0;
+    for (const c of clicks) if (now - c.t < 300 && c.dy !== 0 && Math.sign(c.dy) === dir) n += Math.abs(c.dy) / 120;
+    return n;
 }
