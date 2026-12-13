@@ -20,7 +20,7 @@ FloatingWindow {
     property string query: ""
     readonly property var pages: [
         { id: "network", title: "Network", icon: "wifi", color: "#0a84ff", keys: "wifi ethernet bluetooth internet" },
-        { id: "sound", title: "Sound", icon: "volume_up", color: "#ff375f", keys: "audio volume mixer apps boost potato output input microphone speaker headphones" },
+        { id: "sound", title: "Sound", icon: "volume_up", color: "#ff375f", keys: "audio volume mixer apps boost potato lock output input microphone speaker headphones" },
         { sep: true },
         { id: "appearance", title: "Appearance", icon: "palette", color: "#5e5ce6", keys: "accent colour color glass blur font animation speed radius corners animation style motion hyperos ios coloros originos oneui one ui version signature moves choreography backdrop cascade" },
         { id: "wallpaper", title: "Wallpaper", icon: "wallpaper", color: "#32ade6", keys: "background image desktop" },

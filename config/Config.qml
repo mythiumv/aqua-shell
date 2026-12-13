@@ -100,6 +100,8 @@ Singleton {
 
             // ── Sound ──
             property bool micBoost: false        // mic volume up to 500%
+            property bool micLock: false         // put the input volume back when an app changes it
+            property real micLockLevel: 0        // the locked level (set from Aqua's own slider)
             property bool micPotato: false       // route the mic through the Potato Mic filter
             property string micPotatoFrom: ""    // node.name of the real mic the Potato Mic listens to
 

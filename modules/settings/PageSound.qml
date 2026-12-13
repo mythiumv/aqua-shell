@@ -67,6 +67,11 @@ ColumnLayout {
             SSlider { trackWidth: 240; from: 0; to: Audio.micMax; value: Audio.micVolume; valueScale: 100; suffix: "%"; onMoved: v => Audio.setMicVolume(v) }
         }
         SRow {
+            title: "Lock input volume"
+            subtitle: "Puts it back when an app like Discord changes it"
+            SToggle { checked: Config.o.micLock; onToggled: Audio.setMicLock(!Config.o.micLock) }
+        }
+        SRow {
             title: "Boost"
             subtitle: "Lets the input volume go up to 500%"
             SToggle { checked: Config.o.micBoost; onToggled: Config.o.micBoost = !Config.o.micBoost }

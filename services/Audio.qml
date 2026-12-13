@@ -30,8 +30,27 @@ Singleton {
     function toggleMute() { if (sink?.audio) sink.audio.muted = !sink.audio.muted }
     function setMicVolume(v) {
         if (!source?.audio) return;
-        source.audio.volume = Math.max(0, Math.min(micMax, v));
+        v = Math.max(0, Math.min(micMax, v));
+        if (Config.o.micLock) Config.o.micLockLevel = v;   // Aqua's own changes move the lock with them
+        source.audio.volume = v;
     }
+    // ── Lock input volume: apps with automatic gain control (Discord, browsers) keep moving the
+    // mic level; while locked, any change not made through setMicVolume is put straight back ──
+    function setMicLock(on) {
+        if (on) Config.o.micLockLevel = micVolume;
+        Config.o.micLock = on;
+    }
+    function _enforceMicLock() {
+        if (!Config.o.micLock || !Config.loaded || !source?.audio) return;
+        if (Math.abs(source.audio.volume - Config.o.micLockLevel) > 0.002) source.audio.volume = Config.o.micLockLevel;
+    }
+    Connections {
+        target: root.source?.audio ?? null
+        function onVolumesChanged() { root._enforceMicLock() }
+    }
+    // a new mic (device switch, reconnect) gets the locked level too
+    onSourceChanged: Qt.callLater(_enforceMicLock)
+    Connections { target: Config; function onLoadedChanged() { root._enforceMicLock() } }
     // Boost off: bring a boosted mic back down to 100%
     Connections {
         target: Config.o
