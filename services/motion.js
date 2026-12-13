@@ -75,7 +75,7 @@ var OS_ORDER = ["aqua", "hyperos", "ios", "coloros", "originos", "oneui"];
 // Over-exaggerated stretches these (today's Theme.k); the rest follow speed only
 // signature moves (docs/specs/2026-12-12-signature-moves-design.md); params per preset in `moves`,
 // inherited through `extends` (a move set to null is dropped)
-var MOVES = ["glassMorph", "cascade", "reveal", "elasticReflow", "islandMorph", "islandSplit"];
+var MOVES = ["glassMorph", "cascade", "reveal", "elasticReflow", "islandMorph", "islandSplit", "rubberBand"];
 
 var WILD_STRETCH = ["open", "move", "resize", "press"];
 
@@ -345,6 +345,11 @@ PRESETS["hyperos-2"].moves = { islandSplit: null };   // HyperIsland arrived wit
 // the pill empties first, then a card grows out of it, no bounce (hidden UI, screen recording)
 PRESETS["oneui-9.5"].moves.islandSplit = { spring: { response: 0.28, ratio: 1 }, gap: 6, pillOutDelayMs: 0, pillOutMs: 33,
                                            inStartMs: 130, inMs: 130, blurPx: 0 };
+
+// ── signature moves: lists (docs/research/2026-12-13-moves-lists.md) ──
+// UIScrollView: stretch (1 − 1/(x·c/d + 1))·d, critically damped spring back (fluid-scroll);
+// a wheel notch at an end acts as a small fling into it (tuned), any stretch ≤ maxPeak × height
+PRESETS["ios-18"].moves.rubberBand = { coeff: 0.55, spring: { response: 0.575, ratio: 1 }, notchPeakPx: 18, maxPeak: 0.12 };
 
 function presetId(id) {
     return typeof id === "string" && Object.prototype.hasOwnProperty.call(PRESETS, id) ? id : "hyperos-4";

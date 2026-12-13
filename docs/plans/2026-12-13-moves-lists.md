@@ -44,7 +44,7 @@ the Flickable's `contentItem` with a `Translate`. Every list opts in with one li
 `bandStep(st, dt, b)`, `bandWheel(st, ev, b)`, `bandAbsorb(st, vy, span, b)`.
 State `st = { s, v, raw, held }` (s signed px: + = past the top; v px/s). Wheel event
 `ev = { dy, pixel, atTop, atEnd, span }` (dy > 0 = towards the top, like Qt's deltas).
-- [ ] Tests: `test_rubberFormula` (rubber(201,600,.55) ≈ 92.82, < d always, inverse round-trips),
+- [ ] Tests: `test_rubberFormula` (rubber(201,600,.55) ≈ 93.35, < d always, inverse round-trips),
       `test_bandSpringReturns` (critically damped from 50 px: never crosses 0, < 0.5 px by 1 s),
       `test_bandPeakFromNotch` (one notch from rest peaks at notchPeakPx ±1),
       `test_touchpadStretch` (pixel dy at the top stretches by rubber(), held; dy 0 releases),

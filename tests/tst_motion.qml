@@ -371,6 +371,17 @@ TestCase {
             for (const k in (p.moves || {})) verify(M.MOVES.indexOf(k) >= 0, id + "." + k);
         }
     }
+    // lists phase (docs/research/2026-12-13-moves-lists.md)
+    function test_rubberBandValues() {
+        const mv = (id, o) => M.resolve(id, o || {}).moves;
+        const b = mv("ios-18").rubberBand;
+        compare([b.coeff, b.spring.response, b.spring.ratio, b.notchPeakPx, b.maxPeak], [0.55, 0.575, 1, 18, 0.12]);
+        compare(mv("ios-15").rubberBand.coeff, 0.55, "ios-15 inherits");
+        compare(mv("ios-27").rubberBand.coeff, 0.55, "ios-27 inherits");
+        for (const id of ["hyperos-4", "oneui-9.5", "coloros-17", "originos-7", "aqua-classic"])
+            verify(!mv(id).rubberBand, id);
+        verify(Math.abs(mv("ios-18", { speed: 2 }).rubberBand.spring.response - 1.15) < 1e-9);
+    }
     // island phase (docs/research/2026-12-12-moves-island.md)
     function test_islandMovesValues() {
         const mv = id => M.resolve(id, {}).moves;
