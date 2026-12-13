@@ -1,12 +1,18 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
+import qs.config
 
 Singleton {
     id: root
     readonly property PwNode sink: Pipewire.defaultAudioSink
-    readonly property PwNode source: Pipewire.defaultAudioSource
+    // the real mic: while Potato mode is on the default source is the Potato Mic, but volume and
+    // mute keep acting on the mic it listens to
+    readonly property PwNode source: potatoOn && realMic ? realMic : Pipewire.defaultAudioSource
+    readonly property real micVolume: source?.audio?.volume ?? 0
+    readonly property real micMax: Config.o.micBoost ? 5 : 1
     readonly property real volume: sink?.audio?.volume ?? 0
     readonly property bool muted: sink?.audio?.muted ?? false
     readonly property bool micMuted: source?.audio?.muted ?? true
@@ -22,6 +28,59 @@ Singleton {
         sink.audio.volume = Math.max(0, Math.min(1, v));
     }
     function toggleMute() { if (sink?.audio) sink.audio.muted = !sink.audio.muted }
+    function setMicVolume(v) {
+        if (!source?.audio) return;
+        source.audio.volume = Math.max(0, Math.min(micMax, v));
+    }
+    // Boost off: bring a boosted mic back down to 100%
+    Connections {
+        target: Config.o
+        function onMicBoostChanged() { if (!Config.o.micBoost && root.micVolume > 1) root.setMicVolume(1) }
+        function onMicPotatoChanged() { if (root._potatoReady) Config.o.micPotato ? root._potatoStart() : root._potatoStop() }
+    }
+    // pick an input device; with Potato mode on, the Potato Mic switches to listening to it
+    function useSource(node) {
+        if (!potatoOn) { Pipewire.preferredDefaultAudioSource = node; return; }
+        Config.o.micPotatoFrom = node.name;
+        potato.running = false;
+        Qt.callLater(() => potato.running = Config.o.micPotato);
+    }
+
+    // ── Potato mode: services/potato-mic.conf run as its own `pipewire -c`, a virtual source ──
+    readonly property string potatoName: "aqua_potato_mic"
+    readonly property bool potatoOn: Config.o.micPotato
+    readonly property PwNode potatoNode: Pipewire.nodes.values.find(n => n.name === potatoName) ?? null
+    readonly property PwNode realMic: Pipewire.nodes.values.find(n => n.name === Config.o.micPotatoFrom && !n.isStream) ?? null
+    function _potatoStart() {
+        const cur = Pipewire.defaultAudioSource;
+        if (cur && cur.name !== potatoName) Config.o.micPotatoFrom = cur.name;
+        if (!Config.o.micPotatoFrom) { Config.o.micPotato = false; return; }
+        potato.running = true;
+    }
+    function _potatoStop() {
+        potato.running = false;
+        if (realMic) Pipewire.preferredDefaultAudioSource = realMic;
+    }
+    // once the Potato Mic exists, apps get it as the default input
+    onPotatoNodeChanged: if (potatoNode && potatoOn) Pipewire.preferredDefaultAudioSource = potatoNode
+    Process {
+        id: potato
+        command: ["sh", "-c", 'out="$XDG_RUNTIME_DIR/aqua-potato.conf"; sed "s|@TARGET@|$1|" "$2" > "$out" && exec pipewire -c "$out"',
+                  "sh", Config.o.micPotatoFrom, Qt.resolvedUrl("potato-mic.conf").toString().replace("file://", "")]
+        onExited: code => { if (root.potatoOn && code !== 0) console.warn("Potato Mic exited with code", code) }
+    }
+    // a crashed or SIGKILLed shell leaves its Potato Mic running: clear it, then start fresh if on.
+    // Nothing starts before both the cleanup and the settings are done (else the cleanup kills it).
+    property bool _cleaned: false
+    readonly property bool _potatoReady: _cleaned && Config.loaded
+    on_PotatoReadyChanged: if (_potatoReady && potatoOn) _potatoStart()
+    Process {
+        id: potatoCleanup
+        running: true
+        command: ["sh", "-c", 'for p in $(pgrep -x pipewire -u "$(id -u)"); do tr "\\0" " " < /proc/$p/cmdline | grep -q aqua-potato.conf && kill $p; done; true']
+        onExited: root._cleaned = true
+    }
+
     function toggleMic() { if (source?.audio) source.audio.muted = !source.audio.muted }
 
     // ── Volume mixer: apps playing audio, grouped per app (a browser's tabs share one slider) ──

@@ -80,6 +80,9 @@ ShellRoot {
         function search(query: string): void { Ui.closeAll(); Ui.launcherQuery = query; Ui.launcherOpen = true }
         function menu(): void { Ui.toggleMenu() }
         function mixer(): void { Ui.toggleMixer() }
+        // input volume in percent (up to 500 with Boost on); no argument reports it
+        function micVolume(percent: int): string { if (percent >= 0) Audio.setMicVolume(percent / 100); return Math.round(Audio.micVolume * 100) + "%" }
+        function potato(): string { Config.o.micPotato = !Config.o.micPotato; return Config.o.micPotato ? "on" : "off" }
         function mixerDebug(): string { return Audio.debugMixer() }
         // set an app's volume by (part of) its name, e.g. appVolume firefox 40
         function appVolume(app: string, percent: int): string {

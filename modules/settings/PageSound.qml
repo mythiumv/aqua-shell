@@ -11,7 +11,7 @@ ColumnLayout {
     spacing: 22
     readonly property var nodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream)
     readonly property var sinks: nodes.filter(n => n.isSink)
-    readonly property var sources: nodes.filter(n => !n.isSink)
+    readonly property var sources: nodes.filter(n => !n.isSink && n.name !== Audio.potatoName)
 
     PwObjectTracker { objects: page.nodes }
 
@@ -61,6 +61,22 @@ ColumnLayout {
             subtitle: Audio.micMuted ? "Muted" : "On"
             SToggle { checked: !Audio.micMuted; onToggled: Audio.toggleMic() }
         }
+        SRow {
+            title: "Input volume"
+            subtitle: Audio.micVolume > 1 ? "Boosted" : ""
+            SSlider { trackWidth: 240; from: 0; to: Audio.micMax; value: Audio.micVolume; valueScale: 100; suffix: "%"; onMoved: v => Audio.setMicVolume(v) }
+        }
+        SRow {
+            title: "Boost"
+            subtitle: "Lets the input volume go up to 500%"
+            SToggle { checked: Config.o.micBoost; onToggled: Config.o.micBoost = !Config.o.micBoost }
+        }
+        SRow {
+            title: "Potato mode"
+            subtitle: Config.o.micPotato ? (Audio.potatoNode ? "Apps hear a cheap headset on a bad cable" : "Starting…")
+                                         : "Makes your mic sound really bad"
+            SToggle { checked: Config.o.micPotato; onToggled: Config.o.micPotato = !Config.o.micPotato }
+        }
         Repeater {
             model: page.sources
             SRow {
@@ -68,9 +84,9 @@ ColumnLayout {
                 required property var modelData
                 title: modelData.description || modelData.nickname || modelData.name
                 icon: "mic"
-                iconColor: Pipewire.defaultAudioSource === modelData ? Theme.accent : "#636366"
-                Icon { visible: Pipewire.defaultAudioSource === s.modelData; icon: "check"; color: Theme.accent }
-                SButton { visible: Pipewire.defaultAudioSource !== s.modelData; text: "Use"; onClicked: Pipewire.preferredDefaultAudioSource = s.modelData }
+                iconColor: Audio.source === modelData ? Theme.accent : "#636366"
+                Icon { visible: Audio.source === s.modelData; icon: "check"; color: Theme.accent }
+                SButton { visible: Audio.source !== s.modelData; text: "Use"; onClicked: Audio.useSource(s.modelData) }
             }
         }
     }

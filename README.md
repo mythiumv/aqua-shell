@@ -67,6 +67,9 @@ everything is QML, with no background daemons besides Quickshell itself.
 - **Volume Mixer** (Windows-style, per app): Super+Ctrl+V, the chevron on the Sound tile or right-click the bar volume icon.
   Output device picker, master volume, one slider + mute + live level meter per app (browser tabs
   share one slider). Also in Settings → Sound, and `qs -c aqua ipc call aqua appVolume <app> <percent>`.
+- **Microphone** (Settings → Sound): input volume slider; **Boost** unlocks up to 500%; **Potato mode** routes
+  the mic through a PipeWire filter chain (`services/potato-mic.conf`: 450–2600 Hz band, overdrive, hard clip,
+  50 Hz hum) that apps get as the default input. IPC: `micVolume <percent>`, `potato`.
 - **Notifications**: banners and a Notification Center, with per-app muting.
 - **Spotlight** launcher: apps, open windows, calculator, unit and hex/binary conversion
   (`5 km to mi`, `255 to hex`), clipboard history (`clip`, or **Super+V**, pastes straight into the

@@ -98,6 +98,11 @@ Singleton {
             property bool dockStack: true            // Downloads stack at the dock's right end
             property var pinned: ["firefox", "kitty", "org.kde.dolphin", "vscodium", "app.unisic.Unisic", "btop"]
 
+            // ── Sound ──
+            property bool micBoost: false        // mic volume up to 500%
+            property bool micPotato: false       // route the mic through the Potato Mic filter
+            property string micPotatoFrom: ""    // node.name of the real mic the Potato Mic listens to
+
             // ── Notifications ──
             property bool dnd: false
             property int bannerSeconds: 5
