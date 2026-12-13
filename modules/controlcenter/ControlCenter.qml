@@ -10,6 +10,7 @@ import qs.widgets
 import "../../services/cc.js" as CC
 import "../../services/moves.js" as V
 import "../../services/motion.js" as M
+import "../../services/pwconf.js" as PwConf
 
 AnimatedPanel {
     id: win
@@ -44,7 +45,7 @@ AnimatedPanel {
         if (win.dragOrder) { Config.o.ccTiles = win.dragOrder; win.dragOrder = null; }   // closed mid-drag: keep what was shown
     } }
 
-    readonly property var names: ({ connectivity: "Network", focus: "Focus", awake: "Keep Awake", record: "Screen Record", power: "Shut Down", sound: "Sound", media: "Now Playing" })
+    readonly property var names: ({ connectivity: "Network", focus: "Focus", awake: "Keep Awake", record: "Screen Record", power: "Shut Down", sound: "Sound", lab: "Audio Lab", media: "Now Playing" })
     readonly property var saved: CC.clean(Config.o.ccTiles)
     property var dragOrder: null   // live order while dragging; saved once on release
     readonly property var ids: dragOrder ?? saved
@@ -126,7 +127,7 @@ AnimatedPanel {
                             Loader {
                                 anchors.fill: parent
                                 enabled: !win.editing
-                                sourceComponent: ({ connectivity: connectivityTile, focus: focusTile, awake: awakeTile, record: recordTile, power: powerTile, sound: soundTile, media: mediaTile })[tile.modelData]
+                                sourceComponent: ({ connectivity: connectivityTile, focus: focusTile, awake: awakeTile, record: recordTile, power: powerTile, sound: soundTile, lab: labTile, media: mediaTile })[tile.modelData]
                             }
 
                             // edit mode takes all input: drag to reorder
@@ -349,6 +350,56 @@ AnimatedPanel {
                     icon: Audio.icon
                     value: Audio.muted ? 0 : Audio.volume
                     onMoved: v => Audio.setVolume(v)
+                }
+            }
+        }
+    }
+    Component {
+        id: labTile
+        Module {
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 10
+                anchors.leftMargin: 12
+                spacing: 6
+                // header: opens Settings → Audio Lab
+                Item {
+                    Layout.fillWidth: true
+                    implicitHeight: 18
+                    Label { anchors.verticalCenter: parent.verticalCenter; text: "Audio Lab"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    Rectangle {
+                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        implicitWidth: 24; implicitHeight: 20; radius: 10
+                        color: labMa.containsMouse ? Theme.hover : "transparent"
+                        Icon { anchors.centerIn: parent; icon: "chevron_right"; size: 16; color: Theme.textDim }
+                        MouseArea { id: labMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: Ui.openSettings("lab") }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    LabPill {
+                        icon: "cast_connected"
+                        text: "Share"
+                        on: Audio.shareOn
+                        onClicked: Config.o.shareOn = !Config.o.shareOn
+                    }
+                    LabPill {
+                        icon: "graphic_eq"
+                        text: Audio.fxOn ? PwConf.MIC_FX[Config.o.micFx].short : "Effect"
+                        on: Audio.fxOn
+                        onColor: Theme.orange
+                        onClicked: Audio.toggleFx()
+                        onStepped: d => Audio.stepFx(d)
+                    }
+                    LabPill {
+                        icon: "tune"
+                        text: Audio.eqOn ? (PwConf.EQ_PRESETS[PwConf.presetOf(Audio.eqGains)]?.short ?? "Custom") : "EQ"
+                        on: Audio.eqOn
+                        onColor: Theme.indigo
+                        onClicked: Config.o.eqOn = !Config.o.eqOn
+                        onStepped: d => Audio.stepEq(d)
+                    }
                 }
             }
         }

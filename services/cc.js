@@ -2,11 +2,11 @@
 
 // Control Center tiles: sizes, layout and reordering; screen recorder arguments.
 
-var SIZES = { connectivity: "tall", focus: "small", awake: "small", record: "small", power: "small", sound: "wide", media: "wide" };
+var SIZES = { connectivity: "tall", focus: "small", awake: "small", record: "small", power: "small", sound: "wide", lab: "wide", media: "wide" };
 var HEIGHTS = { small: 74, tall: 158, wide: 72 };
 
 // known ids only, each once (settings may come from an older or newer Aqua)
-var DEFAULT = ["connectivity", "focus", "awake", "record", "power", "sound", "media"];
+var DEFAULT = ["connectivity", "focus", "awake", "record", "power", "sound", "lab", "media"];
 
 // a corrupt (non-list) setting falls back to the default layout; an empty list stays empty
 function clean(ids) {

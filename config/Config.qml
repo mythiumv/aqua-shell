@@ -104,6 +104,7 @@ Singleton {
             property real micLockLevel: 0        // the locked level (set from Aqua's own slider)
             // Audio Lab (services/pwconf.js)
             property string micFx: ""            // mic effect id (pwconf MIC_FX), "" = off
+            property string micFxLast: "potato"  // what the CC tile's Effect toggle turns on
             property string micReal: ""          // node.name of the real mic while it's routed
             property bool shareOn: false         // mix chosen apps into the mic (Aqua Mic)
             property var shareApps: []           // app keys (Audio.apps) to share
@@ -118,7 +119,7 @@ Singleton {
             property string claudeModel: ""   // "" = Claude Code's default
 
             // Control Center tiles, in order (Edit mode)
-            property var ccTiles: ["connectivity", "focus", "awake", "record", "power", "sound", "media"]
+            property var ccTiles: ["connectivity", "focus", "awake", "record", "power", "sound", "lab", "media"]
 
             // Screen recording
             property string recRes: "1080"

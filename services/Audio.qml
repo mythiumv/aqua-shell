@@ -94,7 +94,7 @@ Singleton {
     on_WantSinkNodeChanged: if (labReady && _wantSinkNode) Pipewire.preferredDefaultAudioSink = _wantSinkNode
     Connections {
         target: Config.o
-        function onMicFxChanged() { root._micRouteChanged() }
+        function onMicFxChanged() { if (P.MIC_FX[Config.o.micFx]) Config.o.micFxLast = Config.o.micFx; root._micRouteChanged() }
         function onShareOnChanged() { root._micRouteChanged() }
         function onEqOnChanged() {
             if (!root.labReady) return;
@@ -147,6 +147,17 @@ Singleton {
     onShareFeedChanged: syncShare()
     onAppsChanged: syncShare()
     function syncShare() { if (shareOn) shareTimer.restart() }
+    // CC tile: effect on/off (the last one used), scroll steps through effects / EQ presets
+    function toggleFx() { Config.o.micFx = fxOn ? "" : (P.MIC_FX[Config.o.micFxLast] ? Config.o.micFxLast : P.MIC_FX_ORDER[0]) }
+    function stepFx(d) {
+        const o = P.MIC_FX_ORDER, i = o.indexOf(fxOn ? Config.o.micFx : Config.o.micFxLast);
+        Config.o.micFx = o[((i < 0 ? 0 : i + d) % o.length + o.length) % o.length];
+    }
+    function stepEq(d) {
+        const o = P.EQ_ORDER, i = o.indexOf(P.presetOf(eqGains));
+        setEqGains(P.EQ_PRESETS[o[((i < 0 ? 0 : i + d) % o.length + o.length) % o.length]].gains);
+        Config.o.eqOn = true;
+    }
     function toggleShareApp(key) {
         const a = (Config.o.shareApps ?? []).slice(), i = a.indexOf(key);
         if (i >= 0) a.splice(i, 1); else a.push(key);

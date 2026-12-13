@@ -38,18 +38,18 @@ function base(modules, objects) {
 //   { hp|lp: Hz }  { peak: Hz, q, gain: dB }  { drive: ×N }  { clip: ±level }
 //   { hum: Hz, amp }  { ring: Hz }  { tremolo: Hz, depth: 0–1 }  { out: ×N }
 var MIC_FX = {
-    potato:     { label: "Potato", about: "A cheap headset on a bad cable",
+    potato:     { label: "Potato", short: "Potato", about: "A cheap headset on a bad cable",
                   steps: [{ hp: 450 }, { hp: 450 }, { lp: 2600 }, { lp: 2600 }, { drive: 12 }, { clip: 0.4 }, { out: 1.6 }, { hum: 50, amp: 0.015 }] },
-    microwave:  { label: "Soviet Microwave", about: "Talking through a 1982 microwave door",
+    microwave:  { label: "Soviet Microwave", short: "Microwave", about: "Talking through a 1982 microwave door",
                   steps: [{ hp: 600 }, { hp: 600 }, { lp: 2000 }, { lp: 2000 }, { peak: 1300, q: 6, gain: 14 }, { drive: 16 }, { clip: 0.3 },
                           { out: 1.8 }, { hum: 100, amp: 0.03 }] },
-    walkie:     { label: "Walkie-Talkie", about: "Narrow, crushed and loud",
+    walkie:     { label: "Walkie-Talkie", short: "Walkie", about: "Narrow, crushed and loud",
                   steps: [{ hp: 500 }, { hp: 500 }, { lp: 2800 }, { lp: 2800 }, { drive: 25 }, { clip: 0.25 }, { out: 2.4 }] },
-    robot:      { label: "Robot", about: "Ring-modulated, metallic",
+    robot:      { label: "Robot", short: "Robot", about: "Ring-modulated, metallic",
                   steps: [{ hp: 150 }, { ring: 40 }, { peak: 1800, q: 3, gain: 6 }, { out: 1.4 }] },
-    underwater: { label: "Underwater", about: "Muffled and wobbling",
+    underwater: { label: "Underwater", short: "Water", about: "Muffled and wobbling",
                   steps: [{ lp: 380 }, { lp: 380 }, { drive: 2.5 }, { tremolo: 5, depth: 0.35 }, { out: 1.5 }] },
-    phone:      { label: "Phone Call", about: "A clean 2000s phone line",
+    phone:      { label: "Phone Call", short: "Phone", about: "A clean 2000s phone line",
                   steps: [{ hp: 300 }, { hp: 300 }, { lp: 3400 }, { lp: 3400 }, { drive: 3 }, { clip: 0.8 }, { out: 1.2 }] }
 };
 var MIC_FX_ORDER = ["potato", "microwave", "walkie", "robot", "underwater", "phone"];
@@ -130,17 +130,17 @@ var EQ_FREQS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 var EQ_LABELS = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
 var EQ_MAX_DB = 12;
 var EQ_PRESETS = {
-    flat:       { label: "Flat",          gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
-    bass:       { label: "Bass Boost",    gains: [6, 5, 4, 2, 0, 0, 0, 0, 0, 0] },
-    bassCut:    { label: "Bass Reducer",  gains: [-6, -5, -4, -2, 0, 0, 0, 0, 0, 0] },
-    treble:     { label: "Treble Boost",  gains: [0, 0, 0, 0, 0, 1, 2, 4, 5, 6] },
-    vocal:      { label: "Vocal",         gains: [-2, -2, -1, 1, 3, 4, 4, 2, 0, -1] },
-    rock:       { label: "Rock",          gains: [5, 4, 2, 0, -1, -1, 1, 3, 4, 5] },
-    pop:        { label: "Pop",           gains: [-1, 1, 3, 4, 3, 0, -1, -1, 1, 2] },
-    electronic: { label: "Electronic",    gains: [5, 4, 1, 0, -2, 1, 0, 1, 4, 5] },
-    classical:  { label: "Classical",     gains: [5, 4, 3, 2, -1, -1, 0, 2, 3, 4] },
-    loudness:   { label: "Loudness",      gains: [6, 4, 0, 0, -2, 0, -1, -4, 4, 1] },
-    footsteps:  { label: "FPS Footsteps", gains: [-4, -3, -2, -1, 0, 2, 4, 5, 3, 0] }
+    flat:       { label: "Flat", short: "Flat",          gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+    bass:       { label: "Bass Boost", short: "Bass",    gains: [6, 5, 4, 2, 0, 0, 0, 0, 0, 0] },
+    bassCut:    { label: "Bass Reducer", short: "Less Bass",  gains: [-6, -5, -4, -2, 0, 0, 0, 0, 0, 0] },
+    treble:     { label: "Treble Boost", short: "Treble",  gains: [0, 0, 0, 0, 0, 1, 2, 4, 5, 6] },
+    vocal:      { label: "Vocal", short: "Vocal",         gains: [-2, -2, -1, 1, 3, 4, 4, 2, 0, -1] },
+    rock:       { label: "Rock", short: "Rock",          gains: [5, 4, 2, 0, -1, -1, 1, 3, 4, 5] },
+    pop:        { label: "Pop", short: "Pop",           gains: [-1, 1, 3, 4, 3, 0, -1, -1, 1, 2] },
+    electronic: { label: "Electronic", short: "EDM",    gains: [5, 4, 1, 0, -2, 1, 0, 1, 4, 5] },
+    classical:  { label: "Classical", short: "Classical",     gains: [5, 4, 3, 2, -1, -1, 0, 2, 3, 4] },
+    loudness:   { label: "Loudness", short: "Loud",      gains: [6, 4, 0, 0, -2, 0, -1, -4, 4, 1] },
+    footsteps:  { label: "FPS Footsteps", short: "Footsteps", gains: [-4, -3, -2, -1, 0, 2, 4, 5, 3, 0] }
 };
 var EQ_ORDER = ["flat", "bass", "bassCut", "treble", "vocal", "rock", "pop", "electronic", "classical", "loudness", "footsteps"];
 
