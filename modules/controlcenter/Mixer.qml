@@ -47,7 +47,7 @@ AnimatedPanel {
     Component.onCompleted: sync()
     onVisibleChanged: if (!visible) sync()   // drop rows that were still on their way out
 
-    readonly property var sinks: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.isSink)
+    readonly property var sinks: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.isSink && !Audio.isLabNode(n))
 
     Glass {
         id: card
@@ -101,7 +101,7 @@ AnimatedPanel {
                         Rectangle {
                             id: dev
                             required property var modelData
-                            readonly property bool current: Pipewire.defaultAudioSink === modelData
+                            readonly property bool current: Audio.sink === modelData
                             Layout.fillWidth: true
                             implicitHeight: 28
                             radius: 8
@@ -134,7 +134,7 @@ AnimatedPanel {
                                 id: dma
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                onClicked: Pipewire.preferredDefaultAudioSink = dev.modelData
+                                onClicked: Audio.useSink(dev.modelData)
                             }
                         }
                     }

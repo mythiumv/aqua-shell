@@ -102,8 +102,14 @@ Singleton {
             property bool micBoost: false        // mic volume up to 500%
             property bool micLock: false         // put the input volume back when an app changes it
             property real micLockLevel: 0        // the locked level (set from Aqua's own slider)
-            property bool micPotato: false       // route the mic through the Potato Mic filter
-            property string micPotatoFrom: ""    // node.name of the real mic the Potato Mic listens to
+            // Audio Lab (services/pwconf.js)
+            property string micFx: ""            // mic effect id (pwconf MIC_FX), "" = off
+            property string micReal: ""          // node.name of the real mic while it's routed
+            property bool shareOn: false         // mix chosen apps into the mic (Aqua Mic)
+            property var shareApps: []           // app keys (Audio.apps) to share
+            property bool eqOn: false
+            property var eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   // dB per band, 31 Hz … 16 kHz
+            property string eqTarget: ""         // node.name of the real output behind the EQ
 
             // ── Notifications ──
             property bool dnd: false

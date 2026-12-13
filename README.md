@@ -67,9 +67,17 @@ everything is QML, with no background daemons besides Quickshell itself.
 - **Volume Mixer** (Windows-style, per app): Super+Ctrl+V, the chevron on the Sound tile or right-click the bar volume icon.
   Output device picker, master volume, one slider + mute + live level meter per app (browser tabs
   share one slider). Also in Settings → Sound, and `qs -c aqua ipc call aqua appVolume <app> <percent>`.
-- **Microphone** (Settings → Sound): input volume slider; **Boost** unlocks up to 500%; **Lock input volume** puts the level back when an app (Discord AGC) moves it; **Potato mode** routes
-  the mic through a PipeWire filter chain (`services/potato-mic.conf`: 450–2600 Hz band, overdrive, hard clip,
-  50 Hz hum) that apps get as the default input. IPC: `micVolume <percent>`, `micLock`, `potato`.
+- **Microphone** (Settings → Sound): input volume slider and **Lock input volume** (puts the level back
+  when an app like Discord's AGC moves it).
+- **Audio Lab** (Settings → Audio Lab), each feature its own `pipewire -c` process built by `services/pwconf.js`:
+  - **Share audio into mic**: an "Aqua Mic" that mixes your mic with the apps you pick (`services/audio-share.py`
+    keeps the links), so a call hears your YouTube video. Per app on purpose: sharing the call app echoes.
+  - **Boost** (input volume up to 500%) and **mic effects**: Potato, Soviet Microwave, Walkie-Talkie, Robot,
+    Underwater, Phone Call (PipeWire built-in filters only).
+  - **10-band EQ** on the output with presets (Flat, Bass Boost/Reducer, Treble, Vocal, Rock, Pop, Electronic,
+    Classical, Loudness, FPS Footsteps) and a draggable curve; gains change live.
+  - The last virtual device in each chain becomes the default; volume, mute and device pickers keep acting on
+    the real mic and output. IPC: `micFx <id|""|?>`, `share`, `eq <preset|off>`, `micVolume <percent>`, `micLock`.
 - **Notifications**: banners and a Notification Center, with per-app muting.
 - **Spotlight** launcher: apps, open windows, calculator, unit and hex/binary conversion
   (`5 km to mi`, `255 to hex`), clipboard history (`clip`, or **Super+V**, pastes straight into the

@@ -9,9 +9,9 @@ import qs.widgets
 ColumnLayout {
     id: page
     spacing: 22
-    readonly property var nodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream)
+    readonly property var nodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && !Audio.isLabNode(n))
     readonly property var sinks: nodes.filter(n => n.isSink)
-    readonly property var sources: nodes.filter(n => !n.isSink && n.name !== Audio.potatoName)
+    readonly property var sources: nodes.filter(n => !n.isSink)
 
     PwObjectTracker { objects: page.nodes }
 
@@ -29,9 +29,9 @@ ColumnLayout {
                 required property var modelData
                 title: modelData.description || modelData.nickname || modelData.name
                 icon: "speaker"
-                iconColor: Pipewire.defaultAudioSink === modelData ? Theme.accent : "#636366"
-                Icon { visible: Pipewire.defaultAudioSink === r.modelData; icon: "check"; color: Theme.accent }
-                SButton { visible: Pipewire.defaultAudioSink !== r.modelData; text: "Use"; onClicked: Pipewire.preferredDefaultAudioSink = r.modelData }
+                iconColor: Audio.sink === modelData ? Theme.accent : "#636366"
+                Icon { visible: Audio.sink === r.modelData; icon: "check"; color: Theme.accent }
+                SButton { visible: Audio.sink !== r.modelData; text: "Use"; onClicked: Audio.useSink(r.modelData) }
             }
         }
     }
@@ -72,15 +72,9 @@ ColumnLayout {
             SToggle { checked: Config.o.micLock; onToggled: Audio.setMicLock(!Config.o.micLock) }
         }
         SRow {
-            title: "Boost"
-            subtitle: "Lets the input volume go up to 500%"
-            SToggle { checked: Config.o.micBoost; onToggled: Config.o.micBoost = !Config.o.micBoost }
-        }
-        SRow {
-            title: "Potato mode"
-            subtitle: Config.o.micPotato ? (Audio.potatoNode ? "Apps hear a cheap headset on a bad cable" : "Starting…")
-                                         : "Makes your mic sound really bad"
-            SToggle { checked: Config.o.micPotato; onToggled: Config.o.micPotato = !Config.o.micPotato }
+            title: "Effects and sharing"
+            subtitle: [Audio.fxOn ? "Effect on" : "", Audio.shareOn ? "Sharing audio" : "", Config.o.micBoost ? "Boost on" : ""].filter(x => x).join(" · ") || "Boost, mic effects and sharing app audio"
+            SButton { text: "Audio Lab…"; onClicked: Ui.settingsPage = "lab" }
         }
         Repeater {
             model: page.sources

@@ -8,6 +8,7 @@ import Quickshell.Hyprland
 import qs.config
 import qs.services
 import "services/motion.js" as M
+import "services/pwconf.js" as PwConf
 import qs.modules.bar
 import qs.modules.island
 import qs.modules.controlcenter
@@ -83,7 +84,19 @@ ShellRoot {
         // input volume in percent (up to 500 with Boost on); no argument reports it
         function micVolume(percent: int): string { if (percent >= 0) Audio.setMicVolume(percent / 100); return Math.round(Audio.micVolume * 100) + "%" }
         function micLock(): string { const on = !Config.o.micLock; Audio.setMicLock(on); return on ? "locked at " + Math.round(Audio.micVolume * 100) + "%" : "unlocked" }
-        function potato(): string { Config.o.micPotato = !Config.o.micPotato; return Config.o.micPotato ? "on" : "off" }
+        // Audio Lab: mic effect by id ("" turns it off; "?" lists), share on/off, EQ preset by id ("off" turns it off)
+        function micFx(mode: string): string {
+            if (mode === "?") return Object.keys(PwConf.MIC_FX).join(" ");
+            if (mode && !PwConf.MIC_FX[mode]) return "unknown: " + mode;
+            Config.o.micFx = mode; return mode || "off";
+        }
+        function share(): string { Config.o.shareOn = !Config.o.shareOn; return Config.o.shareOn ? "on" : "off" }
+        function eq(preset: string): string {
+            if (preset === "off") { Config.o.eqOn = false; return "off"; }
+            if (preset && !PwConf.EQ_PRESETS[preset]) return "unknown: " + preset + " | " + PwConf.EQ_ORDER.join(" ");
+            if (preset) Audio.setEqGains(PwConf.EQ_PRESETS[preset].gains);
+            Config.o.eqOn = true; return PwConf.presetOf(Audio.eqGains);
+        }
         function mixerDebug(): string { return Audio.debugMixer() }
         // set an app's volume by (part of) its name, e.g. appVolume firefox 40
         function appVolume(app: string, percent: int): string {

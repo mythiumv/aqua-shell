@@ -20,7 +20,8 @@ FloatingWindow {
     property string query: ""
     readonly property var pages: [
         { id: "network", title: "Network", icon: "wifi", color: "#0a84ff", keys: "wifi ethernet bluetooth internet" },
-        { id: "sound", title: "Sound", icon: "volume_up", color: "#ff375f", keys: "audio volume mixer apps boost potato lock output input microphone speaker headphones" },
+        { id: "sound", title: "Sound", icon: "volume_up", color: "#ff375f", keys: "audio volume mixer apps lock output input microphone speaker headphones" },
+        { id: "lab", title: "Audio Lab", icon: "graphic_eq", color: "#bf5af2", keys: "share audio mic microphone discord call boost potato effect microwave robot walkie underwater phone equalizer eq bass treble preset footsteps" },
         { sep: true },
         { id: "appearance", title: "Appearance", icon: "palette", color: "#5e5ce6", keys: "accent colour color glass blur font animation speed radius corners animation style motion hyperos ios coloros originos oneui one ui version signature moves choreography backdrop cascade" },
         { id: "wallpaper", title: "Wallpaper", icon: "wallpaper", color: "#32ade6", keys: "background image desktop" },
@@ -44,7 +45,7 @@ FloatingWindow {
     }
     readonly property var current: pages.find(p => p.id === Ui.settingsPage) ?? pages[3]
     readonly property var sources: ({
-        network: "PageNetwork.qml", sound: "PageSound.qml", appearance: "PageAppearance.qml", wallpaper: "PageWallpaper.qml",
+        network: "PageNetwork.qml", sound: "PageSound.qml", lab: "PageAudioLab.qml", appearance: "PageAppearance.qml", wallpaper: "PageWallpaper.qml",
         menubar: "PageMenuBar.qml", island: "PageIsland.qml", dock: "PageDock.qml", notifications: "PageNotifications.qml",
         lock: "PageLock.qml", recording: "PageRecording.qml", mouse: "PageMouse.qml", keyboard: "PageKeyboard.qml", fun: "PageFun.qml", about: "PageAbout.qml"
     })
