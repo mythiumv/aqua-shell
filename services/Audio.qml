@@ -26,11 +26,9 @@ Singleton {
 
     // ── Volume mixer: apps playing audio, grouped per app (a browser's tabs share one slider) ──
     readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream && n.audio && isPlayback(n))
-    function isPlayback(n) {
-        const c = n.properties?.["media.class"] ?? "";
-        if (c) return c === "Stream/Output/Audio";
-        return n.isSink;
-    }
+    // only bound streams: PipeWire empties a stream's properties just before it goes away, and an
+    // unbound one has none yet; either would show up as a nameless 0% row
+    function isPlayback(n) { return n.ready && (n.properties?.["media.class"] ?? "") === "Stream/Output/Audio" }
     // our own UI sounds (pw-play) and peak monitors aren't apps
     readonly property var _skip: ["pw-play", "pw-cat", "quickshell", "qs"]
     readonly property var apps: {

@@ -6,33 +6,30 @@ import qs.config
 import qs.services
 import qs.widgets
 
-// One app in the Volume Mixer: icon (click mutes), name, percent, slider and a live level meter
+// One app in the Volume Mixer: icon (click mutes), name, percent, slider and a live level meter.
+// The Mixer animates it in and out; while it leaves (frozen) its streams are gone, so it keeps
+// showing the last volume instead of reading dead nodes.
 ColumnLayout {
     id: row
-    required property var modelData   // an Audio.apps entry: { key, name, icon, nodes }
-    readonly property real vol: Audio.appVolume(modelData)
-    readonly property bool muted: Audio.appMuted(modelData)
+    property var app: null          // an Audio.apps entry: { key, name, icon, nodes }
+    property bool frozen: false     // the app stopped playing: the row is on its way out
+    property real vol: 0
+    property bool muted: false
+    Binding on vol { when: !row.frozen && !!row.app; value: Audio.appVolume(row.app); restoreMode: Binding.RestoreNone }
+    Binding on muted { when: !row.frozen && !!row.app; value: Audio.appMuted(row.app); restoreMode: Binding.RestoreNone }
     spacing: 6
 
-    // an app that starts playing grows in on the style's open spring (ColorOS: from 0.8)
-    property bool entered: false
-    Component.onCompleted: entered = true
-    opacity: entered ? 1 : 0
-    transform: Scale { origin.x: row.width / 2; origin.y: row.height / 2; xScale: row.entered ? 1 : Theme.popFrom; yScale: xScale
-                       Behavior on xScale { RoleAnim { role: "open" } } }
-    Behavior on opacity { RoleAnim { role: "fade" } }
-
     // loudest of the app's streams, 0–1
-    readonly property real level: muted ? 0 : peaks.reduce((m, p) => Math.max(m, p), 0)
+    readonly property real level: muted || frozen ? 0 : peaks.reduce((m, p) => Math.max(m, p), 0)
     property var peaks: []
     property bool metering: false   // only while the panel is shown: each monitor is a live PipeWire capture
     Instantiator {
-        model: row.modelData.nodes
+        model: row.frozen || !row.app ? [] : row.app.nodes
         PwNodePeakMonitor {
             required property var modelData
             required property int index
             node: modelData
-            enabled: row.metering
+            enabled: row.metering && !row.frozen
             onPeakChanged: { const a = row.peaks.slice(); a[index] = peak; row.peaks = a; }
         }
     }
@@ -43,7 +40,7 @@ ColumnLayout {
         Item {
             implicitWidth: 22; implicitHeight: 22
             AppIcon {
-                anchors.fill: parent; size: 22; source: row.modelData.icon
+                anchors.fill: parent; size: 22; source: row.app?.icon ?? ""
                 opacity: row.muted ? 0.4 : 1
                 Behavior on opacity { RoleAnim { role: "fade" } }
                 // pressed: the style's press spring
@@ -58,9 +55,9 @@ ColumnLayout {
                 Behavior on opacity { RoleAnim { role: row.muted ? "fade" : "fadeOut" } }
                 Behavior on scale { RoleAnim { role: "resize" } }
             }
-            MouseArea { id: muteMa; anchors.fill: parent; anchors.margins: -4; onClicked: Audio.toggleAppMute(row.modelData) }
+            MouseArea { id: muteMa; anchors.fill: parent; anchors.margins: -4; enabled: !row.frozen; onClicked: Audio.toggleAppMute(row.app) }
         }
-        Label { text: row.modelData.name; font.pixelSize: 13; elide: Text.ElideRight; Layout.fillWidth: true }
+        Label { text: row.app?.name ?? ""; font.pixelSize: 13; elide: Text.ElideRight; Layout.fillWidth: true }
         Label {
             text: row.muted ? "Muted" : Math.round(row.vol * 100) + "%"
             font.pixelSize: 12; color: Theme.textDim; font.features: ({ "tnum": 1 })
@@ -71,7 +68,8 @@ ColumnLayout {
         implicitHeight: 22
         icon: row.muted || row.vol <= 0.001 ? "volume_off" : row.vol < 0.34 ? "volume_mute" : row.vol < 0.67 ? "volume_down" : "volume_up"
         value: row.muted ? 0 : row.vol
-        onMoved: v => Audio.setAppVolume(row.modelData, v)
+        enabled: !row.frozen
+        onMoved: v => Audio.setAppVolume(row.app, v)
     }
     // level meter (Windows mixer style)
     Rectangle {

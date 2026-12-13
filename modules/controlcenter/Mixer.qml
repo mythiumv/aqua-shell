@@ -15,8 +15,7 @@ AnimatedPanel {
     anchors { top: true; right: true }
     margins { top: 6; right: 8 }
     contentWidth: 336
-    readonly property real restHeight: col.implicitHeight + 24
-    contentHeight: Math.max(card.height, restHeight)
+    contentHeight: card.height
     open: Ui.mixerOpen && Ui.onScreen(screenName)
     origin: Item.TopRight
     onDismissed: Ui.mixerOpen = false
@@ -25,13 +24,35 @@ AnimatedPanel {
     WlrLayershell.layer: moveOn("reveal") ? WlrLayer.Overlay : WlrLayer.Top
     rowCount: 5   // header, master, "Apps", apps, settings link
 
+    // ── app rows: keyed by app, so a row survives list changes and can animate out ──
+    // A row whose app stopped is marked leaving, collapses, then removes itself. Hidden: no animation.
+    function sync() {
+        const keys = Audio.apps.map(a => a.key);
+        const at = k => { for (let j = 0; j < rowModel.count; j++) if (rowModel.get(j).key === k) return j; return -1; };
+        for (let i = rowModel.count - 1; i >= 0; i--) {
+            const r = rowModel.get(i);
+            if (keys.indexOf(r.key) >= 0) continue;
+            if (!win.visible) rowModel.remove(i);
+            else if (!r.leaving) rowModel.setProperty(i, "leaving", true);
+        }
+        keys.forEach((k, i) => {
+            const j = at(k);
+            if (j >= 0) { if (rowModel.get(j).leaving) rowModel.setProperty(j, "leaving", false); return; }
+            const prev = i > 0 ? at(keys[i - 1]) : -1;   // keep Audio.apps' order around leaving rows
+            rowModel.insert(prev + 1, { key: k, leaving: false });
+        });
+    }
+    ListModel { id: rowModel }
+    Connections { target: Audio; function onAppsChanged() { win.sync() } }
+    Component.onCompleted: sync()
+    onVisibleChanged: if (!visible) sync()   // drop rows that were still on their way out
+
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && n.isSink)
 
     Glass {
         id: card
         width: parent.width
-        height: win.restHeight
-        Behavior on height { enabled: win.visible && win.progress > 0.99; RoleAnim { role: "resize" } }
+        height: col.implicitHeight + 24   // follows the app rows as they grow in and collapse out
         radius: Theme.classic ? Theme.radiusPanel : Theme.radiusPanel + 6
 
         ColumnLayout {
@@ -137,19 +158,55 @@ AnimatedPanel {
                     id: appsCol
                     anchors.fill: parent
                     anchors.margins: 10
-                    spacing: 12
+                    anchors.topMargin: -2   // every row brings its own 12 px gap above it
+                    spacing: 0
                     Label {
-                        visible: Audio.apps.length === 0
+                        visible: rowModel.count === 0
                         opacity: visible ? 1 : 0
                         Behavior on opacity { RoleAnim { role: "fade" } }
                         text: "No apps are playing audio"
                         font.pixelSize: 12; color: Theme.textDim
                         Layout.alignment: Qt.AlignHCenter
-                        Layout.topMargin: 4; Layout.bottomMargin: 4
+                        Layout.topMargin: 16; Layout.bottomMargin: 4
                     }
                     Repeater {
-                        model: Audio.apps
-                        AppVolumeRow { Layout.fillWidth: true; metering: win.visible }
+                        model: rowModel
+                        Item {
+                            id: slot
+                            required property string key
+                            required property bool leaving
+                            required property int index
+                            readonly property var live: Audio.apps.find(a => a.key === slot.key) ?? null
+                            property var app: null
+                            onLiveChanged: if (live) app = live
+                            // 0 → 1: grows in on the style's resize spring, collapses on its close spring
+                            property real k: 0
+                            Component.onCompleted: { if (live) app = live; k = 1; }
+                            onLeavingChanged: k = leaving ? 0 : 1
+                            Behavior on k {
+                                id: bk
+                                RoleAnim {
+                                    role: bk.targetValue === 0 ? "close" : "resize"
+                                    onFinished: if (slot.leaving && slot.k === 0) rowModel.remove(slot.index)
+                                }
+                            }
+                            readonly property real kc: Math.max(0, Math.min(1, k))
+                            Layout.fillWidth: true
+                            implicitHeight: Math.max(0, (avr.implicitHeight + 12) * k)
+                            AppVolumeRow {
+                                id: avr
+                                y: 12
+                                width: parent.width
+                                app: slot.app
+                                frozen: slot.leaving
+                                metering: win.visible
+                                opacity: slot.kc
+                                transform: Scale {
+                                    origin.x: avr.width / 2; origin.y: avr.height / 2
+                                    xScale: Theme.popFrom + (1 - Theme.popFrom) * slot.k; yScale: xScale
+                                }
+                            }
+                        }
                     }
                 }
             }
