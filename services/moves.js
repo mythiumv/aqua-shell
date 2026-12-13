@@ -219,3 +219,18 @@ function bandAbsorb(st, vy, span, b) {
     const cap = bandPeakV(b.maxPeak * span, b);
     return _bandState(st.s, Math.max(-cap, Math.min(cap, -vy)), 0, false);
 }
+
+// speed a fling of v0 px/s would still have after d px at Qt's deceleration (Qt stops it dead at
+// the end instead; iOS carries what is left into the stretch)
+function flingRemainder(v0, dec, d) {
+    const r = v0 * v0 - 2 * dec * Math.abs(d);
+    return r > 0 ? Math.sign(v0) * Math.sqrt(r) : 0;
+}
+
+// a wheel spin of n recent notches ran the list into an end (dir +1 = the top): it bounces
+// sqrt(n) notches far (Qt eases a wheel scroll to a stop at the end, so there is no speed to keep)
+function bandHit(st, n, dir, span, b) {
+    if (st.held || n <= 0) return st;
+    const cap = bandPeakV(b.maxPeak * span, b);
+    return _bandState(st.s, dir * Math.min(cap, bandPeakV(b.notchPeakPx * Math.sqrt(n), b)), 0, false);
+}

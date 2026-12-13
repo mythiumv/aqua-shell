@@ -72,7 +72,9 @@ AnimatedPanel {
             }
         }
 
+        RubberBand { flick: ncList }
         ListView {
+            id: ncList
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 8

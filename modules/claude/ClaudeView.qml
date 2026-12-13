@@ -76,6 +76,7 @@ Item {
                 Layout.fillHeight: true
                 spacing: 8
 
+                RubberBand { flick: messages }
                 MessageList {
                     id: messages
                     Layout.fillWidth: true

@@ -189,6 +189,7 @@ PanelWindow {
                 visible: list.count > 0
             }
 
+            RubberBand { flick: list }
             ListView {
                 id: list
                 anchors.top: field.bottom

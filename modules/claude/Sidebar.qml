@@ -68,7 +68,9 @@ ColumnLayout {
         }
     }
 
+    RubberBand { flick: sessions }
     ListView {
+        id: sessions
         Layout.fillWidth: true
         Layout.fillHeight: true
         clip: true

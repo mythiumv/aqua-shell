@@ -278,4 +278,20 @@ TestCase {
         verify(r.accepted && r.st.held);
         verify(Math.abs(r.st.raw - 160) < 1e-3, r.st.raw);
     }
+    function test_flingRemainder() {
+        compare(V.flingRemainder(1000, 1500, 0), 1000);
+        verify(Math.abs(V.flingRemainder(1000, 1500, 200) - Math.sqrt(1e6 - 2 * 1500 * 200)) < 1e-6);
+        compare(V.flingRemainder(1000, 1500, 400), 0, "stopped short of the end");
+        verify(Math.abs(V.flingRemainder(-1000, 1500, -200) + Math.sqrt(4e5)) < 1e-6, "signed");
+    }
+    function test_bandHitFromWheelSpin() {
+        const b = band(), peakOf = st => { let p = 0; for (let i = 0; i < 120; i++) { st = V.bandStep(st, 1 / 120, b); p = Math.max(p, Math.abs(st.s)); } return p; };
+        const one = V.bandHit(st0(), 1, 1, 600, b), four = V.bandHit(st0(), 4, 1, 600, b);
+        verify(one.v > 0 && Math.abs(peakOf(one) - b.notchPeakPx) < 1, "one notch: same as a notch at the end");
+        verify(Math.abs(peakOf(four) - 2 * b.notchPeakPx) < 1.5, "four notches: twice as far");
+        verify(V.bandHit(st0(), 4, -1, 600, b).v < 0, "the end pulls up");
+        verify(peakOf(V.bandHit(st0(), 400, 1, 600, b)) <= b.maxPeak * 600 + 0.5, "capped");
+        const held = { s: 20, v: 0, raw: 40, held: true };
+        compare(V.bandHit(held, 3, 1, 600, b), held, "a held stretch ignores it");
+    }
 }

@@ -84,7 +84,9 @@ FloatingWindow {
                     onAccepted: { if (win.visiblePages.length) Ui.settingsPage = win.visiblePages.find(p => !p.sep).id }
                 }
 
+                RubberBand { flick: sideList }
                 ListView {
+                    id: sideList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
@@ -158,12 +160,13 @@ FloatingWindow {
                 width: parent.width
                 height: 1
                 color: Qt.rgba(0, 0, 0, 0.35)
-                opacity: flick.contentY > 2 ? 1 : 0
+                opacity: pageFlick.contentY > 2 ? 1 : 0
                 Behavior on opacity { RoleAnim { role: "fade"; ms: 150; speedScaled: false } }
             }
 
+            RubberBand { flick: pageFlick }
             Flickable {
-                id: flick
+                id: pageFlick
                 anchors.top: heading.bottom
                 anchors.topMargin: 15
                 anchors.left: parent.left
@@ -178,9 +181,9 @@ FloatingWindow {
                     id: loader
                     x: 28
                     y: 8
-                    width: flick.width - 56
+                    width: pageFlick.width - 56
                     source: win.sources[win.current.id]
-                    onLoaded: { flick.contentY = 0; enter.restart() }
+                    onLoaded: { pageFlick.contentY = 0; enter.restart() }
 
                     ParallelAnimation {
                         id: enter
@@ -194,13 +197,13 @@ FloatingWindow {
             Rectangle {
                 anchors.right: parent.right
                 anchors.rightMargin: 3
-                y: flick.y + flick.visibleArea.yPosition * flick.height
+                y: pageFlick.y + pageFlick.visibleArea.yPosition * pageFlick.height
                 width: 5
                 radius: 2.5
-                height: flick.visibleArea.heightRatio * flick.height
-                visible: flick.visibleArea.heightRatio < 1
+                height: pageFlick.visibleArea.heightRatio * pageFlick.height
+                visible: pageFlick.visibleArea.heightRatio < 1
                 color: Qt.rgba(1, 1, 1, 0.25)
-                opacity: flick.moving ? 1 : 0.35
+                opacity: pageFlick.moving ? 1 : 0.35
                 Behavior on opacity { RoleAnim { role: "fade"; ms: 300; speedScaled: false } }
             }
         }

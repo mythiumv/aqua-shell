@@ -39,6 +39,8 @@ everything is QML, with no background daemons besides Quickshell itself.
   The island follows each phone too: iOS 18/27 and OriginOS grow it in place with the content
   blurring across (like the Dynamic Island), HyperOS 3/4 and One UI 9.5 open the player as a
   separate card under the pill. Not with the Liquid island.
+  On the iOS styles, lists (Settings, notifications, Spotlight, Claude) stretch past their
+  ends and spring back like an iPhone's, with the wheel or the touchpad.
 - **Screen recording** from the Control Center (red dot in the menu bar while recording, click to
   stop). Resolution, frame rate, codec (H.264 / H.265 / AV1) and automatic or manual bitrate in
   Settings → Screen Recording; files go to `~/Videos`. Shutting down from Aqua saves a running recording first; restarting Aqua (or saving one of its QML files, which hot-reloads it) mid-recording loses it.
