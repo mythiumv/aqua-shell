@@ -23,7 +23,7 @@ TestCase {
         for (const id in defs) {
             if ((opts.missing || []).indexOf(id) >= 0) continue;
             const max = defs[id][0];
-            const sl = { id: id, max: String(max), value: String(Math.min(max, defs[id][1])), events: [] };
+            const sl = { id: id, max: String(max), step: "1", value: String(Math.min(max, defs[id][1])), events: [] };
             sl.dispatchEvent = e => { sl.events.push(e.type); return true; };
             h.sliders[id] = sl;
         }
@@ -86,6 +86,16 @@ TestCase {
         compare(h.sliders["slider-reverb"].events, ["input"]);
         compare(h.sliders["slider-gain"].events, ["input"]);
         verify(h.window.audioEngine.applySettings === h.originalApply);
+    }
+
+    function test_distortionStepsOfFive() {
+        const h = load({});
+        compare(h.sliders["slider-distortion"].step, "5");
+        compare(h.sliders["slider-reverb"].step, "1");
+        compare(h.sliders["slider-echo"].step, "1");
+        compare(h.sliders["slider-gain"].step, "1");
+        h.api.stop();
+        compare(h.sliders["slider-distortion"].step, "1");
     }
 
     function test_missingSliderIsSkipped() {
