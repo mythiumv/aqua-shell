@@ -272,3 +272,13 @@ svg[data-aqua-icon] .aq-f { display: none; }
 .active svg[data-aqua-icon] .aq-f { display: inline; }
 .active > svg[data-aqua-icon] .aq-o,
 .active svg[data-aqua-icon] .aq-o { display: none; }
+/* Riff forces strokes on some icons (#btn-shuffle svg path, svg.solar[class*=-linear], [data-icon-style=linear],
+   svg.riff-heart-icon …, all !important); ours are solid shapes, so out-rank those with two ids */
+html body:not(#aqua-x):not(#aqua-y) svg[data-aqua-icon],
+html body:not(#aqua-x):not(#aqua-y) svg[data-aqua-icon] path {
+  fill: currentColor !important;
+  stroke: none !important;
+  stroke-width: 0 !important;
+}
+/* liked heart in Riff's accent, as Riff draws its own */
+html body:not(#aqua-x):not(#aqua-y) #btn-toggle-fav.active svg[data-aqua-icon] path { fill: var(--md-sys-color-primary, currentColor) !important; }
