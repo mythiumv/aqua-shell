@@ -2,7 +2,7 @@ import QtQuick
 import qs.config
 
 // macOS Control Center slider: white fill with a knob, icon inside the track.
-// With `to` above 1 (output Boost) a tick marks 100%; past it the fill turns orange, and with
+// With `to` above 1 (output Boost) a tick marks 100%; past it the fill turns the boost color (Theme.boost), and with
 // `live` on (the Mixer, while shown) a shimmer runs through the boosted part and the knob breathes.
 Item {
     id: root
@@ -54,8 +54,8 @@ Item {
                 radius: height / 2
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: "#ffd60a" }
-                    GradientStop { position: 1; color: Theme.orange }
+                    GradientStop { position: 0; color: Theme.boostLight }
+                    GradientStop { position: 1; color: Theme.boost }
                 }
             }
             // shimmer: a soft light band sweeping towards the knob
@@ -101,7 +101,7 @@ Item {
         height: root.height
         radius: width / 2
         x: knob.x
-        color: Theme.orange
+        color: Theme.boost
         opacity: 0
         visible: root.bk > 0.01
         SequentialAnimation {
@@ -124,7 +124,7 @@ Item {
         x: root.fillWidth - width
         color: "white"
         border.width: 1 + root.bk
-        border.color: Qt.rgba(1 * root.bk, 0.62 * root.bk, 0.04 * root.bk, 0.12 + 0.88 * root.bk)
+        border.color: Qt.rgba(Theme.boost.r * root.bk, Theme.boost.g * root.bk, Theme.boost.b * root.bk, 0.12 + 0.88 * root.bk)
         scale: 1 + 0.08 * root.bk * (root.live ? 1 : 0)
         Behavior on x { enabled: !ma.pressed; Snap { ms: 160; speedScaled: false } }
     }

@@ -33,6 +33,9 @@ Singleton {
     readonly property color red: "#ff453a"
     readonly property color orange: "#ff9f0a"
     readonly property color indigo: "#5e5ce6"
+    // output Boost visuals: orange, or the accent (Audio Lab → Output)
+    readonly property color boost: o.boostAccent ? accent : orange
+    readonly property color boostLight: o.boostAccent ? Qt.lighter(accent, 1.45) : "#ffd60a"
 
     // Materials. Glass alpha must stay above Hyprland's ignore_alpha (0.3) to get blur.
     // Classic mode needs opaque surfaces (the 1-bit shader treats <50% alpha as empty).

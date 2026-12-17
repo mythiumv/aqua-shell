@@ -110,8 +110,13 @@ ColumnLayout {
         title: "Output"
         SRow {
             title: "Boost"
-            subtitle: "Lets the output volume go up to 150%. Loud sources can distort past 100%."
+            subtitle: "Lets the output volume go up to 400%. Loud sources can distort past 100%."
             SToggle { checked: Config.o.outBoost; onToggled: Config.o.outBoost = !Config.o.outBoost }
+        }
+        SRow {
+            title: "Boost in accent color"
+            subtitle: Config.o.boostAccent ? "Boosted volume shows in your accent color" : "Boosted volume shows in orange"
+            SToggle { checked: Config.o.boostAccent; onToggled: Config.o.boostAccent = !Config.o.boostAccent }
         }
     }
 

@@ -100,7 +100,8 @@ Singleton {
 
             // ── Sound ──
             property bool micBoost: false        // mic volume up to 500%
-            property bool outBoost: false        // output volume up to 150%
+            property bool outBoost: false        // output volume up to 400%
+            property bool boostAccent: false     // boost visuals in the accent color instead of orange
             property bool micLock: false         // put the input volume back when an app changes it
             property real micLockLevel: 0        // the locked level (set from Aqua's own slider)
             // Audio Lab (services/pwconf.js)

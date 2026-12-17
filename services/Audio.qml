@@ -14,7 +14,7 @@ Singleton {
     readonly property PwNode source: micRouted && realMic ? realMic : Pipewire.defaultAudioSource
     readonly property real micVolume: source?.audio?.volume ?? 0
     readonly property real micMax: Config.o.micBoost ? 5 : 1
-    readonly property real volumeMax: Config.o.outBoost ? 1.5 : 1
+    readonly property real volumeMax: Config.o.outBoost ? 4 : 1
     readonly property real volume: sink?.audio?.volume ?? 0
     readonly property bool muted: sink?.audio?.muted ?? false
     readonly property bool micMuted: source?.audio?.muted ?? true

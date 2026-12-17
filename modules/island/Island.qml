@@ -399,7 +399,7 @@ PanelWindow {
                     height: parent.height
                     radius: 3
                     width: parent.width * (Audio.muted ? 0 : Math.min(1, Audio.volume / Audio.volumeMax))
-                    color: Audio.volume > 1.001 && !Audio.muted ? Theme.orange : "white"
+                    color: Audio.volume > 1.001 && !Audio.muted ? Theme.boost : "white"
                     Behavior on color { RoleColor { role: "tint"; ms: 200 } }
                     Behavior on width { Snap { ms: 140; speedScaled: false } }
                 }
