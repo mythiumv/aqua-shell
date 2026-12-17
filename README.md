@@ -177,6 +177,10 @@ same way Riff does. Toggle in Settings → Dynamic Island → Lyrics. Check stat
 
 `extras/riff-aqua.css` is a matching Riff theme (Riff → Settings → Custom themes → Add).
 
+`extras/riff-aqua-boost.js` lifts Riff's Reverb, Distortion, Echo and Volume gain sliders to
+400% (Riff caps them at 100% / 200%). Install it like the lyrics plugin. Disabling it brings
+boosted values back down to Riff's own limits.
+
 ## Layout
 
 ```
