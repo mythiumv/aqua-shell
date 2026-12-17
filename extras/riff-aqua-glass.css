@@ -264,3 +264,11 @@ html.aqua-glass #sb-inline-presets-sheet {
   box-shadow: var(--aqua-glass-edge), var(--aqua-glass-shadow) !important;
   z-index: 9998 !important;
 }
+
+/* ══════════════════════════ Apple-style icons (from the plugin) ══════════════════════════ */
+/* two-state icons carry an outline and a filled group; filled while the button is active */
+svg[data-aqua-icon] .aq-f { display: none; }
+.active > svg[data-aqua-icon] .aq-f,
+.active svg[data-aqua-icon] .aq-f { display: inline; }
+.active > svg[data-aqua-icon] .aq-o,
+.active svg[data-aqua-icon] .aq-o { display: none; }

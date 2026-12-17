@@ -31,6 +31,13 @@ TestCase {
         n.appendChild = c => n.insertBefore(c, null);
         n.remove = () => n.detach();
         n.setAttribute = (k, v) => { n.attrs[k] = String(v); };
+        n.getAttribute = k => (k in n.attrs ? n.attrs[k] : null);
+        n.hasAttribute = k => k in n.attrs;
+        n.removeAttribute = k => { delete n.attrs[k]; };
+        n.querySelector = sel => {
+            const walk = x => { for (const c of x.children) { if (c.tagName === sel) return c; const r = walk(c); if (r) return r; } return null; };
+            return walk(n);
+        };
         Object.defineProperty(n, "nextSibling", { get: () => {
             if (!n.parentNode) return null;
             const p = n.parentNode.children;
@@ -77,13 +84,35 @@ TestCase {
         h.anchor.appendChild(h.callout);
         h.anchor.appendChild(h.audio);
         h.lan = makeNode(doc, "button", "btn-lan-sync");
+        h.shuffle = makeNode(doc, "button", "btn-shuffle");
+        // like a browser: markup read back is re-serialized (<path …/> comes back as <path …></path>)
+        const serializing = svg => {
+            let html = "";
+            Object.defineProperty(svg, "innerHTML", {
+                get: () => html,
+                set: v => { html = String(v).replace(/<(path|circle|rect)([^<>]*?)\s*\/>/g, "<$1$2></$1>"); svg.writes = (svg.writes || 0) + 1; }
+            });
+        };
+        h.shuffleSvg = makeNode(doc, "svg");
+        serializing(h.shuffleSvg);
+        h.shuffleSvg.attrs = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2" };
+        h.shuffleSvg.innerHTML = "<path d='riff-shuffle'/>";
+        h.shuffle.appendChild(h.shuffleSvg);
+        h.fav = makeNode(doc, "button", "btn-toggle-fav");
+        h.favSvg = makeNode(doc, "svg");
+        serializing(h.favSvg);
+        h.favSvg.attrs = { viewBox: "0 0 24 24", fill: "currentColor" };
+        h.favSvg.innerHTML = "<path d='riff-heart'/>";
+        h.fav.appendChild(h.favSvg);
+        h.body.appendChild(h.shuffle);
+        h.body.appendChild(h.fav);
         h.group = makeNode(doc, "div", "", "playbar-group-audio");
         h.group.appendChild(h.anchor);
         h.group.appendChild(h.lan);
         h.body.appendChild(h.group);
 
-        function FakeObserver(cb) { this.cb = cb; this.active = false; h.observers.push(this); }
-        FakeObserver.prototype.observe = function () { this.active = true; };
+        function FakeObserver(cb) { this.cb = cb; this.active = false; this.targets = []; h.observers.push(this); }
+        FakeObserver.prototype.observe = function (t) { this.active = true; this.targets.push(t); };
         FakeObserver.prototype.disconnect = function () { this.active = false; };
         h.doc = doc;
         h.FakeObserver = FakeObserver;
@@ -92,6 +121,12 @@ TestCase {
             const fn = new Function("Riff", "plugin", "window", "document", "MutationObserver", h.code);
             h.api = fn({}, { file: "aqua-glass.js" }, {}, doc, FakeObserver);
             return h.api;
+        };
+        // Riff redraws a button's icon: fire the observers watching that button
+        h.redraw = (btn, svg, html) => {
+            svg.innerHTML = html;
+            svg.attrs = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor" };
+            h.observers.filter(o => o.active && o.targets.indexOf(btn) >= 0).forEach(o => o.cb([{ type: "childList", target: svg }]));
         };
         h.notify = () => h.observers.filter(o => o.active).forEach(o => o.cb([{ type: "attributes", attributeName: "class" }]));
         h.lensCount = () => all().filter(n => n.id === "aqua-lens-defs").length;
@@ -167,5 +202,60 @@ TestCase {
         verify(h.root.classList.contains("aqua-glass"));
         h.api.stop();
         verify(!h.root.classList.contains("aqua-glass"));
+    }
+
+    function test_iconsApplied() {
+        const h = load();
+        compare(h.shuffleSvg.getAttribute("viewBox"), "0 0 56 56");
+        compare(h.shuffleSvg.getAttribute("fill"), "currentColor");
+        compare(h.shuffleSvg.getAttribute("stroke"), "none");
+        verify(!h.shuffleSvg.hasAttribute("stroke-width"));
+        compare(h.shuffleSvg.getAttribute("data-aqua-icon"), "shuffle");
+        verify(h.shuffleSvg.innerHTML.indexOf("<path") >= 0 && h.shuffleSvg.innerHTML.indexOf("riff-shuffle") < 0);
+    }
+
+    function test_activeStateHasFillGroup() {
+        const h = load();
+        verify(h.favSvg.innerHTML.indexOf('class="aq-o"') >= 0, "outline group");
+        verify(h.favSvg.innerHTML.indexOf('class="aq-f"') >= 0, "filled group");
+    }
+
+    function test_iconsRestored() {
+        const h = load();
+        h.api.stop();
+        compare(h.shuffleSvg.innerHTML, "<path d='riff-shuffle'></path>");
+        compare(h.shuffleSvg.getAttribute("viewBox"), "0 0 24 24");
+        compare(h.shuffleSvg.getAttribute("fill"), "none");
+        compare(h.shuffleSvg.getAttribute("stroke-width"), "2");
+        verify(!h.shuffleSvg.hasAttribute("data-aqua-icon"));
+        compare(h.favSvg.innerHTML, "<path d='riff-heart'></path>");
+        verify(!h.favSvg.hasAttribute("stroke"), "no attribute left behind that Riff never had");
+    }
+
+    function test_reappliesAfterRiffRedraw() {
+        const h = load();
+        const ours = h.shuffleSvg.innerHTML;
+        h.redraw(h.shuffle, h.shuffleSvg, "<path d='riff-solar-again'/>");
+        compare(h.shuffleSvg.innerHTML, ours);
+        compare(h.shuffleSvg.getAttribute("viewBox"), "0 0 56 56");
+        h.api.stop();
+        compare(h.shuffleSvg.innerHTML, "<path d='riff-solar-again'></path>", "stop restores Riff's latest icon");
+    }
+
+    function test_ownRepaintIsNotARiffRedraw() {
+        const h = load();
+        const writes = h.shuffleSvg.writes;
+        // the observer fires for our own paint too: it must not repaint, nor take our icon as Riff's
+        h.observers.filter(o => o.active && o.targets.indexOf(h.shuffle) >= 0).forEach(o => o.cb([{ type: "childList" }]));
+        compare(h.shuffleSvg.writes, writes, "no repaint");
+        h.api.stop();
+        compare(h.shuffleSvg.innerHTML, "<path d='riff-shuffle'></path>", "Riff's icon still the one restored");
+    }
+
+    function test_missingIconTargetSkipped() {
+        const h = load();
+        verify(h.doc.getElementById("btn-repeat") === null);
+        h.api.stop();
+        verify(true, "no throw with most icon targets absent");
     }
 }
