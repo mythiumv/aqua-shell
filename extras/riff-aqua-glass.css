@@ -1,0 +1,228 @@
+/* @name Aqua Glass
+ * @author myth
+ * @description Aqua palette + Liquid Glass-lite: frosted rounded glass everywhere, floating player pill
+ *
+ * Pairs with the "Aqua Glass Layout" plugin (extras/riff-aqua-glass.js), which swaps the
+ * Audio editor / Audio presets buttons and provides the #aqua-lens filters. Everything that
+ * needs the plugin is scoped to html.aqua-glass; without it the player is plain frosted glass.
+ *
+ * What shows through the glass is Riff's own background (Settings → album art / custom image).
+ * With neither on, a soft Aqua-blue gradient sits behind everything.
+ * Riff writes its color tokens inline from JavaScript, so every token needs !important.
+ * Ctrl+Shift+R in Riff turns all custom themes and plugins off if anything breaks.
+ */
+
+:root {
+  /* ── Surfaces (Apple dark: systemBackground → tertiary fills) ── */
+  --md-sys-color-background-solid: #161618 !important;
+  --md-sys-color-surface-solid: #161618 !important;
+  --md-sys-color-surface-dim-solid: #111113 !important;
+  --md-sys-color-surface-bright-solid: #3a3a3c !important;
+  --md-sys-color-surface-container-lowest-solid: #0e0e10 !important;
+  --md-sys-color-surface-container-low-solid: #1c1c1e !important;
+  --md-sys-color-surface-container-solid: #212124 !important;
+  --md-sys-color-surface-container-high-solid: #2c2c2e !important;
+  --md-sys-color-surface-container-highest-solid: #3a3a3c !important;
+
+  --md-sys-color-background: color-mix(in srgb, var(--md-sys-color-background-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface: color-mix(in srgb, var(--md-sys-color-surface-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-dim: color-mix(in srgb, var(--md-sys-color-surface-dim-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-bright: color-mix(in srgb, var(--md-sys-color-surface-bright-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-container-lowest: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-container-low: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-container: color-mix(in srgb, var(--md-sys-color-surface-container-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-container-high: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-container-highest: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) var(--ui-alpha), transparent) !important;
+  --md-sys-color-surface-variant: #2c2c2e !important;
+
+  /* ── Text (Aqua: #f5f5f7, dim 62%, faint 38%) ── */
+  --md-sys-color-on-surface-solid: #f5f5f7 !important;
+  --md-sys-color-on-surface-variant-solid: #a1a1a6 !important;
+  --md-sys-color-on-surface: color-mix(in srgb, var(--md-sys-color-on-surface-solid) var(--text-alpha), transparent) !important;
+  --md-sys-color-on-surface-variant: color-mix(in srgb, var(--md-sys-color-on-surface-variant-solid) var(--text-alpha), transparent) !important;
+  --md-sys-color-outline: #636366 !important;
+  --md-sys-color-outline-variant: #38383a !important;
+
+  /* ── Accent (Aqua system blue) ── */
+  --md-sys-color-primary: #0a84ff !important;
+  --md-sys-color-on-primary: #ffffff !important;
+  --md-sys-color-primary-container: #0a3a6e !important;
+  --md-sys-color-on-primary-container: #cfe6ff !important;
+  --md-sys-color-secondary: #64a8ff !important;
+  --md-sys-color-secondary-container: #1f3550 !important;
+  --md-sys-color-on-secondary-container: #d6e8ff !important;
+  --md-sys-color-tertiary: #7d7aff !important;          /* Aqua indigo */
+  --md-sys-color-tertiary-container: #2b2a5c !important;
+
+  /* ── Status (Aqua red) ── */
+  --md-sys-color-error: #ff453a !important;
+  --md-sys-color-on-error: #ffffff !important;
+  --md-sys-color-error-container: #5c1a16 !important;
+  --md-sys-color-on-error-container: #ffd9d6 !important;
+
+  /* ── Buttons follow the accent ── */
+  --btn-primary-bg: #0a84ff !important;
+  --btn-primary-fg: #ffffff !important;
+  --btn-primary-hover: #3399ff !important;
+
+  /* ── Type (same font as the shell) ── */
+  --font-family: 'Adwaita Sans', 'Inter', system-ui, sans-serif !important;
+
+  /* ── Corners: Aqua panels are 22px, modules 16px ── */
+  --md-shape-corner-m: 14px !important;
+  --md-shape-corner-l: 16px !important;
+  --md-shape-corner-xl: 22px !important;
+}
+
+::selection {
+  background: rgba(10, 132, 255, 0.45);
+  color: #ffffff;
+}
+
+/* ══════════════════════════ Glass material ══════════════════════════ */
+:root {
+  --aqua-glass-fill: rgba(28, 28, 32, 0.42);
+  --aqua-glass-fill-strong: rgba(24, 24, 28, 0.62);   /* text-heavy panels, menus */
+  --aqua-glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 42%);
+  --aqua-glass-blur: blur(26px) saturate(180%);
+  --aqua-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --aqua-glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --aqua-glass-tint-hover: rgba(255, 255, 255, 0.07);
+  --aqua-card-radius: 22px;
+  --aqua-pill-w: clamp(720px, calc(100vw - 680px), 1200px);
+  --aqua-pill-h: 86px;
+  --aqua-pill-gap: 14px;
+}
+
+/* backdrop for when Riff's own background is off: deep blue/indigo light on near-black.
+   :not(#aqua-x) lifts this above Riff's long body:not(...):not(...) rule. */
+html > body:not(#aqua-x):not(.cover-bg-on):not(.has-video-bg) {
+  background:
+    radial-gradient(60% 50% at 18% 12%, rgba(10, 132, 255, 0.22), transparent 70%),
+    radial-gradient(50% 45% at 85% 30%, rgba(125, 122, 255, 0.18), transparent 70%),
+    radial-gradient(70% 55% at 55% 100%, rgba(10, 132, 255, 0.14), transparent 70%),
+    #0b0b0e !important;
+}
+
+/* ── containers that carry the blur ── */
+#sidebar,
+.search-box,
+.home-compact-grid,
+.audio-menu-card,
+.modal-card,
+.settings-card {
+  background: var(--aqua-glass-sheen), var(--aqua-glass-fill) !important;
+  backdrop-filter: var(--aqua-glass-blur) !important;
+  -webkit-backdrop-filter: var(--aqua-glass-blur) !important;
+  box-shadow: var(--aqua-glass-edge), var(--aqua-glass-shadow) !important;
+  border: none !important;
+}
+
+#sidebar { border-radius: var(--aqua-card-radius) !important; bottom: 8px !important; height: auto !important; }
+.home-compact-grid { border-radius: var(--aqua-card-radius) !important; }
+.search-box { border-radius: 999px !important; }
+.modal-card, .settings-card, .audio-menu-card { background: var(--aqua-glass-sheen), var(--aqua-glass-fill-strong) !important; }
+
+/* ── rows and tiles inside: fill + hover tint only, no blur of their own ── */
+.home-compact-row { border-radius: 14px !important; }
+.home-compact-row:hover,
+.track-row:hover { background: var(--aqua-glass-tint-hover) !important; }
+
+/* ── round glass buttons ── */
+.sb-bottom-icon-btn,
+.top-nav .btn-icon-pill,
+.artist-section-arrow-btn {
+  border-radius: 999px !important;
+}
+.sb-bottom-icon-btn:hover,
+.top-nav button:hover,
+.artist-section-arrow-btn:hover {
+  background: var(--aqua-glass-sheen), rgba(255, 255, 255, 0.08) !important;
+  box-shadow: var(--aqua-glass-edge) !important;
+}
+
+/* ══════════════════════════ Floating player pill ══════════════════════════ */
+#playbar {
+  left: 50% !important;
+  right: auto !important;
+  bottom: var(--aqua-pill-gap) !important;
+  width: var(--aqua-pill-w) !important;
+  height: var(--aqua-pill-h) !important;
+  transform: translateX(-50%) !important;
+  border-radius: 999px !important;
+  padding: 0 18px 0 10px !important;
+  background: var(--aqua-glass-sheen), var(--aqua-glass-fill) !important;
+  backdrop-filter: var(--aqua-glass-blur) !important;
+  -webkit-backdrop-filter: var(--aqua-glass-blur) !important;
+  box-shadow: var(--aqua-glass-edge), 0 16px 40px rgba(0, 0, 0, 0.45) !important;
+  border: none !important;
+}
+/* more room for the title, the right group sizes to its buttons */
+#playbar {
+  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr) auto !important;
+  column-gap: 16px !important;
+}
+#playbar > .playbar-left,
+#playbar > .playbar-center,
+#playbar > .playbar-right { width: auto !important; height: 100% !important; min-width: 0 !important; }
+/* round art, concentric with the pill's end */
+#playbar .artwork-wrapper,
+#playbar #m3c-wrap,
+#playbar #playbar-artwork-wrapper img { width: 60px !important; min-width: 60px !important; height: 60px !important; border-radius: 999px !important; }
+#playbar > .playbar-center { width: clamp(360px, 42%, 560px) !important; justify-content: center !important; gap: 2px !important; }
+#playbar .scrubber-bar-wrapper { width: 100% !important; }
+
+#playbar .artwork-wrapper,
+#playbar #playbar-artwork-wrapper { border-radius: 999px !important; overflow: hidden !important; }
+
+#btn-play-pause {
+  border-radius: 999px !important;
+  background: var(--aqua-glass-sheen), rgba(255, 255, 255, 0.12) !important;
+  box-shadow: var(--aqua-glass-edge), 0 4px 14px rgba(0, 0, 0, 0.3) !important;
+  backdrop-filter: blur(6px) saturate(160%) !important;
+}
+
+/* liquid edges: only with the layout plugin, which defines the filters */
+/* the filters blur by themselves (a CSS blur after them would wash the bending out) */
+html.aqua-glass #playbar {
+  backdrop-filter: url(#aqua-lens) saturate(180%) !important;
+  -webkit-backdrop-filter: url(#aqua-lens) saturate(180%) !important;
+}
+html.aqua-glass #btn-play-pause {
+  backdrop-filter: url(#aqua-lens-round) saturate(160%) !important;
+  -webkit-backdrop-filter: url(#aqua-lens-round) saturate(160%) !important;
+}
+
+/* ══════════════════════════ Panels next to their buttons ══════════════════════════ */
+/* Audio editor: opens from its sidebar button, bottom-left, a floating panel (not a tab of the bar) */
+html.aqua-glass .audio-menu-card.connected-editor {
+  left: 16px !important;
+  right: auto !important;
+  bottom: 72px !important;
+  border-radius: var(--aqua-card-radius) !important;
+}
+html.aqua-glass .audio-menu-card.connected-editor::before,
+html.aqua-glass .audio-menu-card.connected-editor::after { display: none !important; }
+
+/* mini sidebar: the Audio button stays in the pill, so the editor opens above the pill's right end */
+html.aqua-glass.aqua-glass-mini .audio-menu-card.connected-editor {
+  left: auto !important;
+  right: calc((100vw - var(--aqua-pill-w)) / 2) !important;
+  bottom: calc(var(--aqua-pill-h) + var(--aqua-pill-gap) + 12px) !important;
+}
+
+/* Audio presets sheet: its button now lives in the pill */
+html.aqua-glass #sb-inline-presets-sheet {
+  position: fixed !important;
+  left: auto !important;
+  right: calc((100vw - var(--aqua-pill-w)) / 2) !important;
+  bottom: calc(var(--aqua-pill-h) + var(--aqua-pill-gap) + 12px) !important;
+  top: auto !important;
+  width: 320px !important;
+  max-height: 60vh !important;
+  border-radius: var(--aqua-card-radius) !important;
+  background: var(--aqua-glass-sheen), var(--aqua-glass-fill-strong) !important;
+  backdrop-filter: var(--aqua-glass-blur) !important;
+  box-shadow: var(--aqua-glass-edge), var(--aqua-glass-shadow) !important;
+  z-index: 9998 !important;
+}

@@ -9,28 +9,31 @@
 //    Nodes are moved, not cloned, so Riff's listeners and id lookups keep working.
 //  - In the mini sidebar the bottom bar is hidden, so the Audio button stays in the player.
 //  - Adds html.aqua-glass (the theme scopes swap/lens CSS to it) and an SVG filter
-//    (#aqua-lens, #aqua-lens-round) that bends the backdrop near rounded edges.
+//    (#aqua-lens, #aqua-lens-round): blurs the backdrop and bends it near the edges.
 
 const root = document.documentElement;
 const body = document.body;
 const byId = id => document.getElementById(id);
 
-// ── lens: displacement maps, neutral (128,128) in the middle, gradients at the edges ──
-function lensMap(w, h, inset, radius) {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'>` +
-    `<defs><linearGradient id='r' x1='0' x2='1' y1='0' y2='0'><stop offset='0' stop-color='#000'/><stop offset='1' stop-color='#f00'/></linearGradient>` +
-    `<linearGradient id='g' x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='#000'/><stop offset='1' stop-color='#0f0'/></linearGradient>` +
-    `<filter id='b' x='-20%' y='-20%' width='140%' height='140%'><feGaussianBlur stdDeviation='${inset / 2}'/></filter></defs>` +
-    `<rect width='${w}' height='${h}' fill='url(#r)'/>` +
-    `<rect width='${w}' height='${h}' fill='url(#g)' style='mix-blend-mode:screen'/>` +
-    `<rect x='${inset}' y='${inset}' width='${w - inset * 2}' height='${h - inset * 2}' rx='${radius}' fill='rgb(128,128,0)' filter='url(#b)'/></svg>`;
-  return 'data:image/svg+xml,' + encodeURIComponent(svg);
-}
-
-function lensFilter(id, map, scale) {
-  return `<filter id="${id}" x="0" y="0" width="100%" height="100%" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">` +
-    `<feImage href="${map}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+// ── lens: blur, then bend the backdrop near the edges ──
+// Chromium ignores feImage inside backdrop-filter, so the edge map is built from floods:
+// strips at each edge (R for x, G for y; 128 = no shift), blurred into ramps. Edges pull
+// from inside the shape, never from outside it (outside samples show the raw backdrop).
+// ex/ey: edge band as a fraction of width/height; blur: [x, y] as fractions too.
+function lensFilter(id, ex, ey, scale, blur) {
+  return `<filter id="${id}" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">` +
+    `<feGaussianBlur in="SourceGraphic" stdDeviation="${blur[0]} ${blur[1]}" edgeMode="duplicate" result="b"/>` +
+    `<feFlood flood-color="rgb(128,0,0)" result="rn"/>` +
+    `<feFlood x="0" y="0" width="${ex}" height="1" flood-color="rgb(255,0,0)" result="rl"/>` +
+    `<feFlood x="${1 - ex}" y="0" width="${ex}" height="1" flood-color="rgb(0,0,0)" result="rr"/>` +
+    `<feMerge result="R"><feMergeNode in="rn"/><feMergeNode in="rl"/><feMergeNode in="rr"/></feMerge>` +
+    `<feFlood flood-color="rgb(0,128,0)" result="gn"/>` +
+    `<feFlood x="0" y="0" width="1" height="${ey}" flood-color="rgb(0,255,0)" result="gt"/>` +
+    `<feFlood x="0" y="${1 - ey}" width="1" height="${ey}" flood-color="rgb(0,0,0)" result="gb"/>` +
+    `<feMerge result="G"><feMergeNode in="gn"/><feMergeNode in="gt"/><feMergeNode in="gb"/></feMerge>` +
+    `<feComposite in="R" in2="G" operator="arithmetic" k2="1" k3="1" result="m0"/>` +
+    `<feGaussianBlur in="m0" stdDeviation="${ex / 1.5} ${ey / 1.5}" result="m"/>` +
+    `<feDisplacementMap in="b" in2="m" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
 }
 
 function addLens() {
@@ -40,10 +43,10 @@ function addLens() {
   svg.id = 'aqua-lens-defs';
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none');
-  // the pill is wide (≈ 16:1), the play button round: one map each so the edge band stays thin
+  // the pill is wide (≈ 14:1), the play button round: one set of fractions each
   svg.innerHTML = '<defs>' +
-    lensFilter('aqua-lens', lensMap(800, 50, 8, 25), 0.06) +
-    lensFilter('aqua-lens-round', lensMap(100, 100, 14, 50), 0.12) +
+    lensFilter('aqua-lens', 0.03, 0.3, 0.14, [0.005, 0.07]) +
+    lensFilter('aqua-lens-round', 0.2, 0.2, 0.2, [0.04, 0.04]) +
     '</defs>';
   body.appendChild(svg);
   return svg;
