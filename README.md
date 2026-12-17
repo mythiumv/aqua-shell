@@ -177,8 +177,18 @@ same way Riff does. Toggle in Settings → Dynamic Island → Lyrics. Check stat
 
 `extras/riff-aqua.css` is a matching Riff theme (Riff → Settings → Custom themes → Add).
 
+**Aqua Glass** is a Liquid Glass-lite look for Riff: frosted, rounded glass on the sidebar, search,
+cards, menus and panels, and the player as a floating pill whose edges bend what's behind it.
+Add `extras/riff-aqua-glass.css` in Riff → Settings → Custom themes, and install
+`extras/riff-aqua-glass.js` like the lyrics plugin. The plugin moves the Audio editor button next to
+Settings in the sidebar (Audio presets takes its place in the player) and provides the edge-bending
+filter. Without it the theme still works, with a plain frosted player. What shows through the glass
+is Riff's own background (album art or a custom image); with neither, a soft blue gradient.
+Ctrl+Shift+R in Riff turns themes and plugins off, but it also overwrites Riff's saved custom-CSS
+backup.
+
 `extras/riff-aqua-boost.js` lifts Riff's Reverb, Distortion, Echo and Volume gain sliders to
-400% (Riff caps them at 100% / 200%). Install it like the lyrics plugin. Disabling it brings
+400% (Riff caps them at 100% / 200%), with distortion in steps of 5. Install it like the lyrics plugin. Disabling it brings
 boosted values back down to Riff's own limits.
 
 ## Layout
