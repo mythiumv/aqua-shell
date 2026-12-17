@@ -184,6 +184,9 @@ Add `extras/riff-aqua-glass.css` in Riff → Settings → Custom themes, and ins
 Settings in the sidebar (Audio presets takes its place in the player) and provides the edge-bending
 filter. Without it the theme still works, with a plain frosted player. What shows through the glass
 is Riff's own background (album art or a custom image); with neither, a soft blue gradient.
+The plugin also swaps Riff's main icons (player, sidebar, top bar) for Apple-style ones from
+[Framework7 Icons](https://github.com/framework7io/framework7-icons) (MIT); like, lyrics and the mic
+fill in while active. Play/pause and volume keep Riff's animated icons.
 Ctrl+Shift+R in Riff turns themes and plugins off, but it also overwrites Riff's saved custom-CSS
 backup.
 
