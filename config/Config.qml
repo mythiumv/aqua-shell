@@ -133,6 +133,12 @@ Singleton {
             // ── Lock screen ──
             property int idleLockMinutes: 15
             property bool lockBeforeSleep: true
+            property var lockStyle: ({})
+            property bool loginSameWallpaper: true
+            property string loginWallpaper: ""
+            property string weatherCity: ""
+            property real weatherLat: 0
+            property real weatherLon: 0
 
             // ── Fun ──
             property bool funMotionBlur: false
