@@ -7,6 +7,7 @@ import qs.config
 import qs.services
 import qs.widgets
 import qs.modules.menu
+import qs.modules.settings
 
 // Volume Mixer: output device, master volume and one slider per app playing audio.
 // Opened from the CC Sound tile's chevron or a right-click on the bar's volume icon.
@@ -122,6 +123,50 @@ AnimatedPanel {
                         value: Audio.muted ? 0 : Audio.volume
                         live: win.visible
                         onMoved: v => Audio.setVolume(v)
+                    }
+                    // Boost: output volume up to 400% (same switch as Audio Lab → Output)
+                    Rectangle {
+                        id: boostRowItem
+                        readonly property bool on: Config.o.outBoost
+                        Layout.fillWidth: true
+                        implicitHeight: 28
+                        radius: 8
+                        color: bma.containsMouse ? Theme.hover : "transparent"
+                        Behavior on color { RoleColor { role: "tint"; ms: 120; speedScaled: false } }
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 4
+                            spacing: 8
+                            Rectangle {
+                                implicitWidth: 22; implicitHeight: 22; radius: 11
+                                color: boostRowItem.on ? Theme.boost : Qt.rgba(1, 1, 1, 0.14)
+                                Behavior on color { RoleColor { role: "tint"; ms: 200 } }
+                                Icon {
+                                    anchors.centerIn: parent; icon: "bolt"; size: 14; fill: 1
+                                    scale: boostRowItem.on ? 1 : 0.85
+                                    Behavior on scale { RoleAnim { role: "resize" } }
+                                }
+                            }
+                            Label { text: "Boost"; font.pixelSize: 12; Layout.fillWidth: true }
+                            Label {
+                                text: "Up to 400%"; font.pixelSize: 11; color: Theme.textDim
+                                opacity: boostRowItem.on ? 1 : 0
+                                Behavior on opacity { RoleAnim { role: boostRowItem.on ? "fade" : "fadeOut" } }
+                            }
+                            SToggle {
+                                checked: boostRowItem.on
+                                color: checked ? Theme.boost : Qt.rgba(1, 1, 1, 0.16)
+                                onToggled: Config.o.outBoost = !Config.o.outBoost
+                            }
+                        }
+                        MouseArea {
+                            id: bma
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            z: -1
+                            onClicked: Config.o.outBoost = !Config.o.outBoost
+                        }
                     }
                     // output devices (only worth a list with more than one)
                     Repeater {
