@@ -64,6 +64,8 @@ function normalize(raw) {
     var c = mergeGroup(src.clock, D.clock, CLOCK_RANGES, null);
     var col = isObj(src.clock) ? src.clock.color : undefined;
     c.color = (col === "white" || col === "accent" || col === "wallpaper" || isHex(col)) ? col : D.clock.color;
+    if (c.font === "") c.font = D.clock.font;
+    if (c.dateFormat === "") c.dateFormat = D.clock.dateFormat;
     out.clock = c;
 
     out.widgets = mergeGroup(src.widgets, D.widgets, null, null);
@@ -83,4 +85,29 @@ function set(raw, path, value) {
     }
     node[parts[parts.length - 1]] = value;
     return root;
+}
+
+// QEasingCurve::Type integers, mirroring Theme.easing() (a .pragma library has no Easing enum)
+var EASING_TYPES = { Linear: 0, InCubic: 5, OutCubic: 6, OutQuart: 10, InQuint: 13, OutBack: 34, BezierSpline: 45 };
+function easingType(name) {
+    return EASING_TYPES.hasOwnProperty(name) ? EASING_TYPES[name] : EASING_TYPES.Linear;
+}
+
+var MOTION_ROLES = ["open", "close", "fade", "fadeOut", "move", "resize", "press", "tint", "page"];
+
+// per-role {duration, type, curve, overshoot} from Theme.m; durationFn(role) gives the ms
+// (host passes M.siteDuration(r, NaN, true)); the face folder can't import motion.js itself
+function motionTable(m, durationFn) {
+    var out = {};
+    for (var i = 0; i < MOTION_ROLES.length; i++) {
+        var role = MOTION_ROLES[i];
+        var r = (m && m[role]) || (m && m.open) || { kind: "qt", easing: "OutBack", curve: [], overshoot: 1.25, base: 1, ms: 300, duration: 300, spring: false };
+        out[role] = {
+            duration: Math.max(1, Math.round(durationFn(r))),
+            type: r.kind === "qt" ? easingType(r.easing) : EASING_TYPES.BezierSpline,
+            curve: r.curve || [],
+            overshoot: r.overshoot === undefined ? 1.25 : r.overshoot
+        };
+    }
+    return out;
 }
