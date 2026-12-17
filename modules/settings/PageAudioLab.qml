@@ -105,6 +105,16 @@ ColumnLayout {
         }
     }
 
+    // ── output ──
+    SGroup {
+        title: "Output"
+        SRow {
+            title: "Boost"
+            subtitle: "Lets the output volume go up to 150%. Loud sources can distort past 100%."
+            SToggle { checked: Config.o.outBoost; onToggled: Config.o.outBoost = !Config.o.outBoost }
+        }
+    }
+
     // ── equalizer ──
     readonly property string preset: P.presetOf(Audio.eqGains)
     SGroup {

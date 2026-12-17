@@ -19,7 +19,8 @@ ColumnLayout {
         title: "Output"
         SRow {
             title: "Output volume"
-            SSlider { trackWidth: 240; from: 0; to: 1; value: Audio.volume; valueScale: 100; suffix: "%"; onMoved: v => Audio.setVolume(v) }
+            subtitle: Audio.volume > 1 ? "Boosted" : ""
+            SSlider { trackWidth: 240; from: 0; to: Audio.volumeMax; value: Audio.volume; valueScale: 100; suffix: "%"; onMoved: v => Audio.setVolume(v) }
             SToggle { checked: !Audio.muted; onToggled: Audio.toggleMute() }
         }
         Repeater {
@@ -73,7 +74,7 @@ ColumnLayout {
         }
         SRow {
             title: "Effects and sharing"
-            subtitle: [Audio.fxOn ? "Effect on" : "", Audio.shareOn ? "Sharing audio" : "", Config.o.micBoost ? "Boost on" : ""].filter(x => x).join(" · ") || "Boost, mic effects and sharing app audio"
+            subtitle: [Audio.fxOn ? "Effect on" : "", Audio.shareOn ? "Sharing audio" : "", Config.o.micBoost ? "Mic boost on" : "", Config.o.outBoost ? "Output boost on" : ""].filter(x => x).join(" · ") || "Boost, mic effects and sharing app audio"
             SButton { text: "Audio Lab…"; onClicked: Ui.settingsPage = "lab" }
         }
         Repeater {

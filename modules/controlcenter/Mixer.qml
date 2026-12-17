@@ -71,9 +71,35 @@ AnimatedPanel {
                 CircleButton { flat: true; icon: "chevron_left"; iconSize: 22; implicitWidth: 28; implicitHeight: 28
                                onClicked: { Ui.mixerOpen = false; Ui.toggleCC() } }
                 Label { text: "Sound"; font.pixelSize: 15; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                // pops in on the style's resize spring while the output is past 100%
+                Rectangle {
+                    id: boostPill
+                    readonly property bool on: Audio.volume > 1.001 && !Audio.muted
+                    implicitWidth: on ? boostRow.implicitWidth + 12 : 0
+                    implicitHeight: 18
+                    radius: 9
+                    color: Qt.rgba(1, 0.62, 0.04, 0.2)
+                    border.width: 1
+                    border.color: Qt.rgba(1, 0.62, 0.04, 0.45)
+                    clip: true
+                    opacity: on ? 1 : 0
+                    scale: on ? 1 : 0.6
+                    Behavior on implicitWidth { RoleAnim { role: "resize" } }
+                    Behavior on opacity { RoleAnim { role: boostPill.on ? "fade" : "fadeOut" } }
+                    Behavior on scale { RoleAnim { role: "resize" } }
+                    Row {
+                        id: boostRow
+                        anchors.centerIn: parent
+                        spacing: 2
+                        Icon { icon: "bolt"; size: 12; fill: 1; color: Theme.orange; anchors.verticalCenter: parent.verticalCenter }
+                        Label { text: "Boost"; font.pixelSize: 10; font.weight: Font.DemiBold; color: Theme.orange; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                }
                 Label {
                     text: Audio.muted ? "Muted" : Math.round(Audio.volume * 100) + "%"
-                    font.pixelSize: 12; color: Theme.textDim; font.features: ({ "tnum": 1 })
+                    font.pixelSize: 12; font.features: ({ "tnum": 1 })
+                    color: boostPill.on ? Theme.orange : Theme.textDim
+                    Behavior on color { RoleColor { role: "tint"; ms: 200 } }
                 }
             }
 
@@ -92,7 +118,9 @@ AnimatedPanel {
                     Slider {
                         Layout.fillWidth: true
                         icon: Audio.icon
+                        to: Audio.volumeMax
                         value: Audio.muted ? 0 : Audio.volume
+                        live: win.visible
                         onMoved: v => Audio.setVolume(v)
                     }
                     // output devices (only worth a list with more than one)

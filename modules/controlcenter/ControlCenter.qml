@@ -348,6 +348,7 @@ AnimatedPanel {
                 Slider {
                     Layout.fillWidth: true
                     icon: Audio.icon
+                    to: Audio.volumeMax
                     value: Audio.muted ? 0 : Audio.volume
                     onMoved: v => Audio.setVolume(v)
                 }

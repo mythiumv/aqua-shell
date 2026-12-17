@@ -83,6 +83,9 @@ ShellRoot {
         function mixer(): void { Ui.toggleMixer() }
         // input volume in percent (up to 500 with Boost on); no argument reports it
         function micVolume(percent: int): string { if (percent >= 0) Audio.setMicVolume(percent / 100); return Math.round(Audio.micVolume * 100) + "%" }
+        // output volume in percent (up to 150 with output Boost on); no argument reports it
+        function outVolume(percent: int): string { if (percent >= 0) Audio.setVolume(percent / 100); return Math.round(Audio.volume * 100) + "%" }
+        function outBoost(): string { Config.o.outBoost = !Config.o.outBoost; return Config.o.outBoost ? "on" : "off" }
         function micLock(): string { const on = !Config.o.micLock; Audio.setMicLock(on); return on ? "locked at " + Math.round(Audio.micVolume * 100) + "%" : "unlocked" }
         // Audio Lab: mic effect by id ("" turns it off; "?" lists), share on/off, EQ preset by id ("off" turns it off)
         function micFx(mode: string): string {
