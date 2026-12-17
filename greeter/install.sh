@@ -14,11 +14,15 @@ install -m 644 "$here/shell.qml" "$here/hyprland.lua" /etc/greetd/aqua/
 
 # the greeter can't read your home folder, so it gets its own copy of the wallpaper
 wall=$(sed -n 's/^ *"wallpaper": *"\(.*\)",\{0,1\}$/\1/p' "$home/.config/quickshell/aqua/settings.json" 2>/dev/null | head -n1)
-if [ -n "$wall" ] && [ -f "$wall" ]; then
-    install -m 644 "$wall" /etc/greetd/aqua/wallpaper.jpg
+# read it as you (not root), so only files you can already read get copied, and only images
+tmp=$(mktemp)
+if [ -n "$wall" ] && sudo -u "$user" cat -- "$wall" > "$tmp" 2>/dev/null \
+   && file --brief --mime-type "$tmp" | grep -q '^image/'; then
+    install -m 644 "$tmp" /etc/greetd/aqua/wallpaper.jpg
 else
     rm -f /etc/greetd/aqua/wallpaper.jpg   # falls back to the Aqua gradient
 fi
+rm -f "$tmp"
 
 install -d -m 755 -o greeter -g greeter /var/cache/aqua-greeter
 
