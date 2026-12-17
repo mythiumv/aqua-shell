@@ -62,6 +62,11 @@ AnimatedPanel {
                 onTriggered: win.act(`hl.dsp.window.float({ action = "toggle", window = "address:${win.addr}" })`)
             }
             MenuItem {
+                text: "Minimize"
+                hint: "Super ↓"
+                onTriggered: win.act(`hl.dsp.window.move({ workspace = "special:minimized", follow = false, window = "address:${win.addr}" })`)
+            }
+            MenuItem {
                 text: (win.w?.fullscreen ?? 0) > 0 ? "Exit Full Screen" : "Enter Full Screen"
                 onTriggered: win.act(`hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle", window = "address:${win.addr}" })`)
             }

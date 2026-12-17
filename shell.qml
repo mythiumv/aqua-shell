@@ -109,6 +109,14 @@ ShellRoot {
             Audio.setAppVolume(a, percent / 100);
             return a.name + " " + percent + "%";
         }
+        // bring back a minimized window by (part of) its title or app id, as a dock click would
+        function restore(app: string): string {
+            const q = app.toLowerCase();
+            const t = ToplevelManager.toplevels.values.find(w => Apps.isMinimized(w) && (w.title.toLowerCase().includes(q) || w.appId.toLowerCase().includes(q)));
+            if (!t) return "no minimized window matching " + app;
+            Apps.restore(t);
+            return "restored " + t.title;
+        }
         function island(): void { Ui.islandExpanded = !Ui.islandExpanded }
         function lyrics(): string { return Lyrics.debug() }
         function dnd(): void { Config.o.dnd = !Config.o.dnd }

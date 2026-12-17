@@ -64,6 +64,20 @@ Singleton {
         Quickshell.execDetached(["hyprctl", "dispatch", `hl.dsp.focus({ window = "address:${a}" })`]);
     }
 
+    // Minimize = park the window on a hidden special workspace (Hyprland has no real minimize).
+    // The dock brings it back with restore().
+    readonly property string minimizedWs: "special:minimized"
+    function hyprFor(t) { return Hyprland.toplevels.values.find(h => h.wayland === t) ?? null }
+    function isMinimized(t) { return hyprFor(t)?.workspace?.name === minimizedWs }
+    function restore(t) {
+        const h = hyprFor(t);
+        const ws = Hyprland.focusedWorkspace?.id;
+        if (!h || ws === undefined) return t.activate();
+        const a = "address:0x" + h.address.replace(/^0x/, "");
+        Quickshell.execDetached(["hyprctl", "--batch",
+            `dispatch hl.dsp.window.move({ workspace = ${ws}, follow = false, window = "${a}" }) ; dispatch hl.dsp.focus({ window = "${a}" })`]);
+    }
+
     function launch(e) {
         if (!e) return;
         if (e.runInTerminal) Quickshell.execDetached([Config.terminal, "-e", ...e.command]);

@@ -255,7 +255,8 @@ PanelWindow {
                             const e = cell.modelData.entry;
                             if (cell.running && m.button === Qt.LeftButton) {
                                 const a = cell.wins.findIndex(w => w.activated);
-                                cell.wins[a >= 0 ? (a + 1) % cell.wins.length : 0].activate();
+                                const next = cell.wins[a >= 0 ? (a + 1) % cell.wins.length : 0];
+                                if (Apps.isMinimized(next)) Apps.restore(next); else next.activate();
                             } else if (e) {
                                 Apps.launch(e);
                                 bounce.restart();
