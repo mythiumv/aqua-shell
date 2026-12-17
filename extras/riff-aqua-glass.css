@@ -89,7 +89,12 @@
   --aqua-glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   --aqua-glass-tint-hover: rgba(255, 255, 255, 0.07);
   --aqua-card-radius: 22px;
-  --aqua-pill-w: clamp(720px, calc(100vw - 680px), 1200px);
+  /* the pill is centred in the content area right of the sidebar (Riff sets --sidebar-w: 256–390px
+     expanded, 84px as the icon rail), so it never covers the sidebar's bottom buttons */
+  --aqua-content-left: calc(var(--sidebar-w, 0px) + 8px);
+  --aqua-pill-w: min(1200px, calc(100vw - var(--aqua-content-left) - 48px));
+  --aqua-pill-cx: calc(var(--aqua-content-left) + (100vw - var(--aqua-content-left)) / 2);
+  --aqua-pill-right: calc(100vw - var(--aqua-pill-cx) - var(--aqua-pill-w) / 2);
   --aqua-pill-h: 86px;
   --aqua-pill-gap: 14px;
 }
@@ -104,16 +109,10 @@ html > body:not(#aqua-x):not(.cover-bg-on):not(.has-video-bg) {
     #0b0b0e !important;
 }
 
-/* ── containers that carry the blur ── */
-.search-box,
-.home-compact-grid,
-.audio-menu-card,
-.modal-card,
-.settings-card,
-.riff-ctx-menu,
-.volume-hover-popup,
-#np-queue-panel,
-#right-panel {
+/* ── containers that carry the blur ──
+   html body:not(#aqua-x) out-ranks Riff's own body:not(.perf) :is(#np-queue-panel, …) !important panel rule */
+html body:not(#aqua-x) :is(.search-box, .home-compact-grid, .audio-menu-card, .modal-card, .settings-card,
+  .riff-ctx-menu, .volume-hover-popup, #np-queue-panel, #right-panel) {
   background: var(--aqua-glass-sheen), var(--aqua-glass-fill) !important;
   backdrop-filter: var(--aqua-glass-blur) !important;
   -webkit-backdrop-filter: var(--aqua-glass-blur) !important;
@@ -133,6 +132,7 @@ html > body:not(#aqua-x):not(.cover-bg-on):not(.has-video-bg) {
   border: none !important;
 }
 /* Riff draws a 28px corner piece on #sidebar::before; every property here replaces it */
+#sidebar::after { content: none !important; }   /* Riff's bottom corner piece: the sidebar is a floating card now */
 #sidebar::before {
   content: "" !important;
   position: absolute !important;
@@ -152,7 +152,7 @@ html > body:not(#aqua-x):not(.cover-bg-on):not(.has-video-bg) {
 }
 .home-compact-grid { border-radius: var(--aqua-card-radius) !important; }
 .search-box { border-radius: 999px !important; }
-.modal-card, .settings-card, .audio-menu-card, .riff-ctx-menu, .volume-hover-popup { background: var(--aqua-glass-sheen), var(--aqua-glass-fill-strong) !important; }
+html body:not(#aqua-x) :is(.modal-card, .settings-card, .audio-menu-card, .riff-ctx-menu, .volume-hover-popup) { background: var(--aqua-glass-sheen), var(--aqua-glass-fill-strong) !important; }
 .riff-ctx-menu, .volume-hover-popup { border-radius: 18px !important; }
 #np-queue-panel, #right-panel { border-radius: var(--aqua-card-radius) !important; }
 
@@ -176,7 +176,7 @@ html > body:not(#aqua-x):not(.cover-bg-on):not(.has-video-bg) {
 
 /* ══════════════════════════ Floating player pill ══════════════════════════ */
 body:not(.mini) #playbar {
-  left: 50% !important;
+  left: var(--aqua-pill-cx) !important;
   right: auto !important;
   bottom: var(--aqua-pill-gap) !important;
   width: var(--aqua-pill-w) !important;
@@ -240,7 +240,7 @@ html.aqua-glass .audio-menu-card.connected-editor::after { display: none !import
 /* sidebar collapsed to the icon rail: the Audio button stays in the pill, so the editor opens above the pill's right end */
 html.aqua-glass.aqua-glass-audio-in-player .audio-menu-card.connected-editor {
   left: auto !important;
-  right: calc((100vw - var(--aqua-pill-w)) / 2) !important;
+  right: var(--aqua-pill-right) !important;
   bottom: calc(var(--aqua-pill-h) + var(--aqua-pill-gap) + 12px) !important;
 }
 
@@ -250,7 +250,7 @@ html.aqua-glass #rail-drawer.drawer-presets-mode,
 html.aqua-glass #sb-inline-presets-sheet {
   position: fixed !important;
   left: auto !important;
-  right: calc((100vw - var(--aqua-pill-w)) / 2) !important;
+  right: var(--aqua-pill-right) !important;
   bottom: calc(var(--aqua-pill-h) + var(--aqua-pill-gap) + 12px) !important;
   top: auto !important;
   width: 320px !important;
