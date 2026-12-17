@@ -63,7 +63,7 @@ AnimatedPanel {
             }
             MenuItem {
                 text: "Minimize"
-                hint: "Super ↓"
+                hint: "Super D"
                 onTriggered: win.act(`hl.dsp.window.move({ workspace = "special:minimized", follow = false, window = "address:${win.addr}" })`)
             }
             MenuItem {
