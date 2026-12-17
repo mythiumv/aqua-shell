@@ -7,7 +7,8 @@
 // Pairs with the "Aqua Glass" custom theme (extras/riff-aqua-glass.css).
 //  - Swaps the Audio editor button (player) with Audio presets (sidebar bottom bar).
 //    Nodes are moved, not cloned, so Riff's listeners and id lookups keep working.
-//  - In the mini sidebar the bottom bar is hidden, so the Audio button stays in the player.
+//  - The sidebar's bottom bar only exists while the sidebar is expanded (not the 84px icon rail,
+//    not the mini player window), so otherwise the Audio button stays in the player.
 //  - Adds html.aqua-glass (the theme scopes swap/lens CSS to it) and an SVG filter
 //    (#aqua-lens, #aqua-lens-round): blurs the backdrop and bends it near the edges.
 
@@ -68,10 +69,14 @@ function putBack(n) {
   h.parent.insertBefore(n, h.next && h.next.parentNode === h.parent ? h.next : null);
 }
 
+function audioInPlayer() {
+  return body.classList.contains('mini') || !body.classList.contains('sidebar-expanded');
+}
+
 function place() {
-  const mini = body.classList.contains('mini');
-  root.classList.toggle('aqua-glass-mini', mini);
-  if (mini) {
+  const inPlayer = audioInPlayer();
+  root.classList.toggle('aqua-glass-audio-in-player', inPlayer);
+  if (inPlayer) {
     if (audio.parentNode !== anchor) anchor.insertBefore(audio, presets.nextSibling);
   } else if (audio.parentNode !== bar || sbSettings.nextSibling !== audio) {
     bar.insertBefore(audio, sbSettings.nextSibling);
@@ -101,6 +106,6 @@ return {
     }
     lens.remove();
     root.classList.remove('aqua-glass');
-    root.classList.remove('aqua-glass-mini');
+    root.classList.remove('aqua-glass-audio-in-player');
   }
 };

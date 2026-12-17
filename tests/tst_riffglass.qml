@@ -55,7 +55,7 @@ TestCase {
             createElement: tag => makeNode(doc, tag)
         };
         h.root = makeNode(doc, "html");
-        h.body = makeNode(doc, "body", "", opts.mini ? "mini" : "");
+        h.body = makeNode(doc, "body", "", opts.mini ? "mini" : opts.rail ? "" : "sidebar-expanded");
         h.root.appendChild(h.body);
         doc.documentElement = h.root;
         doc.body = h.body;
@@ -119,24 +119,35 @@ TestCase {
         verify(h.audio.parentNode === h.anchor && h.callout.nextSibling === h.audio, "audio back in anchor after callout");
         verify(h.presets.parentNode === h.bar && h.sbSettings.nextSibling === h.presets && h.presets.nextSibling === h.newPl, "presets back in place");
         verify(!h.root.classList.contains("aqua-glass"));
-        verify(!h.root.classList.contains("aqua-glass-mini"));
+        verify(!h.root.classList.contains("aqua-glass-audio-in-player"));
         compare(h.lensCount(), 0);
         verify(h.observers.every(o => !o.active), "observer disconnected");
     }
 
-    function test_miniSidebarKeepsAudioInPlayer() {
-        const h = load({ mini: true });
-        verify(h.audio.parentNode === h.anchor, "mini: audio stays in player");
-        verify(h.presets.parentNode === h.anchor, "mini: presets still moves");
-        verify(h.root.classList.contains("aqua-glass-mini"));
-        h.body.classList.remove("mini");
+    function test_railSidebarKeepsAudioInPlayer() {
+        const h = load({ rail: true });
+        verify(h.audio.parentNode === h.anchor, "rail: audio stays in player");
+        verify(h.presets.parentNode === h.anchor, "rail: presets still moves");
+        verify(h.root.classList.contains("aqua-glass-audio-in-player"));
+        h.body.classList.add("sidebar-expanded");
         h.notify();
         verify(h.audio.parentNode === h.bar && h.sbSettings.nextSibling === h.audio, "expanded: audio to sidebar");
-        verify(!h.root.classList.contains("aqua-glass-mini"));
-        h.body.classList.add("mini");
+        verify(!h.root.classList.contains("aqua-glass-audio-in-player"));
+        h.body.classList.remove("sidebar-expanded");
         h.notify();
-        verify(h.audio.parentNode === h.anchor, "mini again: back in player");
-        verify(h.root.classList.contains("aqua-glass-mini"));
+        verify(h.audio.parentNode === h.anchor, "rail again: back in player");
+        verify(h.root.classList.contains("aqua-glass-audio-in-player"));
+    }
+
+    function test_miniPlayerKeepsAudioInPlayer() {
+        const h = load({ mini: true });
+        h.body.classList.add("sidebar-expanded");   // mini player wins even if Riff kept the class
+        h.notify();
+        verify(h.audio.parentNode === h.anchor, "mini player: audio in player");
+        verify(h.root.classList.contains("aqua-glass-audio-in-player"));
+        h.body.classList.remove("mini");
+        h.notify();
+        verify(h.audio.parentNode === h.bar, "back to full window: audio to sidebar");
     }
 
     function test_restartIsClean() {
